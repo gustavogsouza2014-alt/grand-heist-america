@@ -177,6 +177,8 @@ Medido em 25 pontos fora de Manhattan. Cada número é o maior encontrado, chama
 - **Colisões:** as sete viagens terminaram sem bater, cair ou capotar. A 110 km/h, nenhum carro atravessou mureta de ponte ou parede de túnel. Quem cai na água volta para a rua em todas as regiões.
 - **Não medidos:** quadros por segundo, memória, calor e tempo de carregamento em aparelho real.
 
+O diretor testou as regiões no iPhone e aprovou a etapa em 29/12/2026. Os números desse teste **não foram informados**, por isso não entram na tabela.
+
 ### Primeiro teste em aparelho real
 
 Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.

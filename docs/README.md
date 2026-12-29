@@ -18,7 +18,7 @@ As etapas são as do [PASSO-A-PASSO](../PASSO-A-PASSO.md). Atualize esta tabela 
 |---|---|---|
 | 1 | Documentos | Concluída e aprovada em 29/12/2026 |
 | 2 | Primeiro quarteirão | Concluída e aprovada em 29/12/2026, após teste em iPhone. Falta o teste de 10 minutos |
-| 3 | Mundo | **Construída, aguardando teste e aprovação do diretor.** Manhattan, Brooklyn, Queens, porto de Nova Jersey, interior, pontes, túnel, rodovia, minimapa, mapa grande e rotas. Falta repetir o teste de desempenho no iPhone |
+| 3 | Mundo | Concluída e aprovada em 29/12/2026, após teste das regiões em iPhone. Manhattan, Brooklyn, Queens, porto de Nova Jersey, interior, pontes, túnel, rodovia, minimapa, mapa grande e rotas. Faltam os números do teste de desempenho no iPhone e o teste de 10 minutos |
 | 4 | Veículos | Não iniciada. Incluir: lataria que amassa e porta-malas que abre |
 | 5 | População e polícia | Não iniciada. Incluir: pedestres e pessoas que reagem às batidas |
 | 6 | Ação e troca de protagonista | Não iniciada |
