@@ -1,6 +1,6 @@
 # 05 · Metas de desempenho
 
-> Os números abaixo são **limites de projeto**, não resultados. Quadros por segundo já foram medidos em um iPhone, em um teste de 30 segundos. Memória, calor e o teste de 10 minutos ainda não foram medidos.
+> Os números abaixo são **limites de projeto**, não resultados. Quadros por segundo já foram medidos em um iPhone (30 e 60 segundos) e em um computador (60 segundos). Memória, calor e o teste de 10 minutos ainda não foram medidos.
 
 ## O que o jogador deve sentir
 
@@ -11,7 +11,7 @@
 
 ## Três níveis de qualidade
 
-O jogo escolhe um nível no primeiro uso, por um teste curto, e o jogador pode mudar.
+O jogo escolhe um nível por um teste curto a cada abertura e antes de cada "Teste de desempenho", e o jogador pode mudar. A meta é do aparelho, não do nível: 30 quadros no celular e 60 no computador.
 
 | | Essencial | Equilibrado | Cinema |
 |---|---|---|---|
@@ -146,6 +146,11 @@ Uma etapa só termina quando:
 | 29/12/2026 | 3, mundo completo | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 147 | até 232 mil triângulos |
 | 29/12/2026 | 3, mundo completo | O mesmo | Equilibrado | não medido | 197 | até 488 mil triângulos |
 | 29/12/2026 | 3, mundo completo | O mesmo | Cinema | não medido | 211 | até 511 mil triângulos |
+| 29/12/2026 | 3, aprovada | **iPhone, iOS 18.7, aplicativo do Claude** | Essencial | **30,0 / 34,0 ms** | 146 | 234 mil triângulos; Manhattan, 60 s |
+| 29/12/2026 | 3, aprovada | **Computador com Windows, Edge** | Cinema | **42,3 / 33,5 ms** | 217 | 513 mil triângulos; Manhattan, 60 s |
+| 29/12/2026 | 3, desempenho | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 118 | até 199 mil triângulos |
+| 29/12/2026 | 3, desempenho | O mesmo | Equilibrado | não medido | 172 | até 404 mil triângulos |
+| 29/12/2026 | 3, desempenho | O mesmo | Cinema | não medido | 180 | até 430 mil triângulos |
 
 No ambiente do Claude, etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** memória, calor, tempo de carregamento em rede real.
 
@@ -177,7 +182,71 @@ Medido em 25 pontos fora de Manhattan. Cada número é o maior encontrado, chama
 - **Colisões:** as sete viagens terminaram sem bater, cair ou capotar. A 110 km/h, nenhum carro atravessou mureta de ponte ou parede de túnel. Quem cai na água volta para a rua em todas as regiões.
 - **Não medidos:** quadros por segundo, memória, calor e tempo de carregamento em aparelho real.
 
-O diretor testou as regiões no iPhone e aprovou a etapa em 29/12/2026. Os números desse teste **não foram informados**, por isso não entram na tabela.
+O diretor testou as regiões no iPhone e aprovou a etapa em 29/12/2026.
+
+### Etapa 3 em aparelhos reais, comparada com as metas
+
+"Teste de desempenho" do menu, Manhattan, 60 segundos, informado pelo diretor em 29/12/2026, **antes** da melhoria descrita na seção seguinte.
+
+| Medida | iPhone (iOS 18.7, app do Claude) | Meta | | Computador (Windows, Edge) | Meta | |
+|---|---|---|---|---|---|---|
+| Nível | Essencial | – | | Cinema | – | |
+| Tela e resolução interna | 743 × 390, 1,00 | – | | 1632 × 1075, 1,00 | – | |
+| Quadros por segundo (média) | 30,0 | 30 | cumpre | 42,3 | 60 | **não cumpre** |
+| 95% dos quadros abaixo de | 34,0 ms | 36 ms | cumpre | 33,5 ms | 19 ms | **não cumpre** |
+| Travadas acima de 100 ms | 0 | 0 dirigindo | cumpre | 0 | 0 dirigindo | cumpre |
+| Processador por quadro (95%) | 9,0 ms | 18 ms | cumpre | 13,8 ms | 10 ms | **não cumpre** |
+| Chamadas de desenho (máximo) | 146 | 150 | no limite | 217 | 800 | cumpre |
+| Triângulos (máximo) | 233.595 | 250 mil | no limite | 513.091 | 2 milhões | cumpre |
+| Maior fatia de carregamento | 12,0 ms | 2,5 ms | **não cumpre** | 20,7 ms | 2,5 ms | **não cumpre** |
+
+### Melhoria de desempenho antes da etapa 4
+
+**Por que o iPhone ficou no Essencial.** A escolha automática não media nada: todo celular que informa menos de 8 núcleos começava no Essencial, e não existia caminho para subir. Além disso, a meta vinha do nível: em Cinema o jogo perseguia 60 quadros, então um aparelho preso em 30 pelo aplicativo seria rebaixado mesmo com folga. A regra é a mesma da etapa 2; por isso, o Cinema daquele teste provavelmente foi escolhido à mão no menu (dedução, não registro).
+
+**Como escolhe agora.** Com a rua carregada, o jogo desenha alguns quadros em Cinema e espera a placa terminar cada um. Se couber em 68% do tempo de um quadro, fica; se não, tenta menos resolução, depois Equilibrado, depois Essencial. Se o aparelho esquentar e passar a perder quadros, o nível ainda cai sozinho. Um computador preso em 30 quadros, mas com folga, não é mais rebaixado.
+
+**O que pesava no computador e o que mudou:**
+
+| Causa | Correção |
+|---|---|
+| Quadras montadas no mesmo processo do jogo (a fatia de 20,7 ms) | Um processo separado (Web Worker) monta; se não puder ser usado, volta às fatias |
+| Muita malha entregue à placa em um quadro só | Entrega dosada, cerca de 500 KB por quadro; uma malha maior que isso ainda vai inteira |
+| Cores e normais em 3 bytes, que a placa precisa converter | 4 bytes, e sem coordenadas onde não há textura |
+| Efeitos montados no primeiro quadro do jogo | Todos preparados durante o carregamento |
+| Postes, árvores e objetos trocados de lugar em um quadro só | Troca dividida em vários quadros |
+| Postes, árvores, lixeiras e caixas desenhados até atrás da câmera | Só os visíveis; os outros contam apenas para a sombra |
+| Carro do jogador em 19 desenhos | 7, com a mesma aparência |
+| Tijolos, pedra, asfalto e calçada em desenhos separados | Texturas empilhadas, um desenho por quadra ou setor |
+| Fachadas do outro lado da quadra desenhadas sem serem vistas | Não são mais enviadas |
+
+**Antes e depois**, no mesmo passeio, neste ambiente (sem placa de vídeo):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Essencial, máximo no passeio | 138 chamadas, 240 mil triângulos | 108, 199 mil |
+| Cinema, máximo no passeio | 195 chamadas, 499 mil triângulos | 174, 429 mil |
+| Carregamento e organização do mundo, 95% (Cinema) | 2,9 ms | 0,5 ms |
+| Maior fatia de carregamento (Cinema) | 7,1 ms | 0,6 ms |
+| Efeitos montados durante o jogo | 5 | 0 |
+
+**Folga no Essencial em todo o mapa** (maior valor encontrado): 118 chamadas de 150 e 199 mil triângulos de 250 mil. Sobram 32 chamadas e 51 mil triângulos para veículos e trânsito; antes sobravam 3 e 3 mil. Os testes automáticos agora reprovam acima de 125 chamadas ou 200 mil triângulos nos pontos do mapa.
+
+| Região, depois | Essencial | Equilibrado | Cinema |
+|---|---|---|---|
+| Brooklyn | 70 / 117 mil | 107 / 258 mil | 128 / 288 mil |
+| Queens | 73 / 154 mil | 104 / 259 mil | 104 / 267 mil |
+| Porto | 62 / 192 mil | 93 / 371 mil | 96 / 371 mil |
+| Interior | 118 / 183 mil | 160 / 241 mil | 163 / 265 mil |
+| Pontes, túnel e rodovia | 97 / 159 mil | 136 / 349 mil | 137 / 356 mil |
+
+**Aparência:** 12 fotos iguais, antes e depois, em Essencial e Cinema. No máximo 0,04% dos pontos mudou de forma visível; no Cinema, o resto da diferença é a granulação, que já muda a cada quadro. Esconder fachadas foi conferido em 240 vistas.
+
+**Custo:** o carregamento inicial ficou mais longo (de 23 para 27 s neste ambiente, sem placa de vídeo), porque os efeitos são preparados antes. A escolha automática soma a medição dos níveis.
+
+**Não medidos:** quadros por segundo, processador e tempo da placa nos aparelhos do diretor depois da melhoria. **Só o novo teste dirá se o computador chega a 60 e em que nível o iPhone fica.** Memória no iPhone em Cinema também não foi medida.
+
+O relatório do teste ganhou: placa de vídeo, se o nível foi automático ou manual, meta, processador por parte (física, mundo, desenho) e tempo da placa, quando o navegador informa.
 
 ### Primeiro teste em aparelho real
 
@@ -204,4 +273,4 @@ Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: 
 - O processador usou 7,0 ms de 33,3. A média exata de 30,0 pode ser um limite do aparelho ou do aplicativo, e não falta de força; a causa **não foi verificada**.
 - "WebGPU: sim" diz só que o recurso existe no aparelho. O jogo rodou em WebGL 2.
 
-**Ainda falta:** o teste de 10 minutos, memória, calor, os níveis Essencial e Equilibrado no iPhone, um Android intermediário e um computador comum.
+**Ainda falta:** repetir o teste nos dois aparelhos após a melhoria, o teste de 10 minutos, memória, calor, o nível Equilibrado no iPhone e um Android intermediário.

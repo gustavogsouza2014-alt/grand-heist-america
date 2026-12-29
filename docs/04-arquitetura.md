@@ -43,7 +43,7 @@ Versões atuais em 29/12/2026. Fixar números exatos na etapa 2 e atualizar só 
 **Tamanho medido** (compactado com gzip, com as peças principais): Three.js 240 KB com `WebGPURenderer`, contra 146 KB com `WebGLRenderer`; Rapier 1,65 MB na versão com tudo embutido.
 
 ### Decisão reversível: o renderizador
-**Situação na etapa 2:** o padrão é `WebGLRenderer`. Os outros abrem com `#gl2` e `#webgpu`, sem os efeitos de imagem. No ambiente de desenvolvimento, `#gl2` desenhou a cena corretamente e `#webgpu` falhou (tela vazia); lá não há placa de vídeo real, então isso não prova que falhe em aparelhos comuns. A comparação de velocidade em celulares está **não medida**.
+**Situação na etapa 2:** o padrão é `WebGLRenderer`. Os outros abrem com `#gl2` e `#webgpu`, sem os efeitos de imagem. Desde a melhoria de desempenho da etapa 3, paredes, luzes e o carro usam materiais feitos para o padrão, então esses dois modos abrem com aparência errada e já não servem para comparar. No ambiente de desenvolvimento, `#gl2` desenhou a cena corretamente e `#webgpu` falhou (tela vazia); lá não há placa de vídeo real, então isso não prova que falhe em aparelhos comuns. A comparação de velocidade em celulares está **não medida**.
 
 O plano era: a etapa 2 compara, no mesmo quarteirão e em celulares reais, WebGPU, `WebGPURenderer` em modo WebGL 2 e `WebGLRenderer`. Se o último for ao menos 15% mais rápido no celular, trocamos **antes** da etapa 3. Para isso continuar barato, materiais e efeitos ficam só em `render/`.
 
@@ -147,12 +147,17 @@ Como está feito na etapa 3, com as cinco regiões.
 | `link.ts`, `crossings.ts` | Pontes, túnel e estradas |
 | `climate.ts` | Céu, neblina, sol ou lua de cada região e a mistura entre elas |
 | `atlas.ts` | Junta tudo: onde fica cada lugar, nome da rua, altura da pista |
-| `stream.ts` | Carrega e descarrega em volta do jogador |
+| `catalog.ts` | Lista de tudo que existe e como montar cada peça, sem depender do Three.js |
+| `builder.ts` | Processo separado que monta as malhas |
+| `stream.ts` | Pede, recebe, carrega e descarrega em volta do jogador |
+| `batch.ts` | Peças repetidas: desenha só as que a câmera vê |
+| `masonry.ts` | Texturas empilhadas: paredes e pisos em um material só |
 
 - **Peças de longe:** setor de ruas (forma dos prédios, janelas, calçadas), trecho de ponte ou estrada (cerca de 96 m) e pedaço de relevo. Existem até 430 m (320 m no Essencial) e somem 90 m depois disso.
 - **Peças de perto:** fachada com relevo, vitrines, escadas, meio-fio, capim. O alcance muda com o nível: 22 m no Essencial, 80 no Equilibrado, 100 no Cinema.
 - **Colisão:** entra a 90 m do jogador e sai a 120 m. A borda das ilhas e o limite do mundo são permanentes. O chão em volta do carro do jogador também fica carregado, mesmo com o jogador longe.
-- **Montagem em fatias** com meta de 2,5 ms por quadro, da peça mais próxima para a mais distante, olhando 2,2 s à frente na direção do movimento. Uma fatia isolada pode passar da meta; os números estão no documento 05. Não há tela de carregamento entre regiões.
+- **Montagem em um processo separado** (Web Worker), com entrega dosada à placa de vídeo. O relevo volta junto com a malha, para a física usar as mesmas alturas. Se o aparelho não permitir, a montagem volta para o processo do jogo.
+- **Reserva: montagem em fatias** com meta de 2,5 ms por quadro, da peça mais próxima para a mais distante, olhando 2,2 s à frente na direção do movimento. Uma fatia isolada pode passar da meta; os números estão no documento 05. Não há tela de carregamento entre regiões.
 - **Relevo:** o FastNoise Lite dá a forma dos morros; estradas e terrenos das casas são nivelados por cima. Rampa de no máximo 7,8%, e os cruzamentos são planos.
 - **Clima:** a mistura entre duas regiões ocupa a travessia inteira. Um teste garante que a noite não vira dia de repente.
 - **Móveis de rua e carros parados são reaproveitados:** os que ficam para trás reaparecem adiante. Nada surge em cima do carro do jogador.

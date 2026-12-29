@@ -51,6 +51,17 @@ test('aparelho fraco: a imagem se ajusta em segundos e não fica oscilando', asy
     const slow = run(() => 90, 12), tier = g.settings.tier; g.settings.tier = 'equilibrado'; g.apply(); const border = run(() => 9 + 11 * (j.ratio / 1) ** 2, 60), back = j.ratio; run(() => 8, 90); return { slow, tier, border, back, after: j.ratio }; });
   expect(r.tier).toBe('essencial'); expect(r.border.changes).toBeLessThan(8); expect(r.after).toBeGreaterThanOrEqual(r.back);
 });
+type Auto = Inside & { real: boolean; goal: number; auto: boolean; checked: boolean; trial: { tier: string } | null; choose(): Promise<void> };
+test('qualidade automática: fica com o melhor nível que o aparelho aguenta, sem confundir trava de 30 quadros com lentidão', async ({ page: p }) => {
+  test.setTimeout(150_000); const errors = await open(p); await play(p);
+  const r = await p.evaluate(async () => {
+    const g = jogo, j = g as unknown as Auto, b = g.backend as unknown as { cost(): number }; g.loop.stop(); g.setRatio(0.1); (g as unknown as { locked: boolean }).locked = false; g.settings.auto = true; j.auto = j.real = true; g.resize = () => undefined; const at = (c: number, e: number, s: number) => (): number => ({ cinema: c * j.ratio, equilibrado: e, essencial: s })[g.settings.tier];
+    const choose = async (goal: number, cost: () => number): Promise<string> => { j.goal = goal; b.cost = cost; await j.choose(); return `${g.settings.tier} ${j.ratio}`; }, run = (ms: number, secs: number): string => { for (let t = 0; t < secs * 1000; t += ms) { j.time += ms / 1000; j.adapt(ms / 1000); } return g.settings.tier; }, out: Record<string, string | number> = {};
+    out.celularBom = await choose(30, at(17, 10, 6)); out.presoEm30 = run(33.34, 90); out.celularQuente = run(60, 40); out.celularMedio = await choose(30, at(40, 20, 9)); out.celularFraco = await choose(30, at(90, 50, 20)); out.celularSobe = await choose(30, at(17, 10, 6));
+    out.pcBom = await choose(60, at(8, 6, 4)); out.pcMedio = await choose(60, at(20, 9, 6)); await choose(60, at(8, 6, 4)); j.checked = false; b.cost = () => 5; out.pcPresoEm30 = run(33.34, 60); out.meta = j.goal; return out;
+  });
+  expect(r).toEqual({ celularBom: 'cinema 1', presoEm30: 'cinema', celularQuente: 'essencial', celularMedio: 'equilibrado 1', celularFraco: 'essencial 1', celularSobe: 'cinema 1', pcBom: 'cinema 1', pcMedio: 'equilibrado 1', pcPresoEm30: 'cinema', meta: 30 }); expect(errors).toEqual([]);
+});
 test('a porta gira na dobradiça e não atravessa Marcus', async ({ page: p }) => {
   await open(p); await play(p); const r = await p.evaluate(() => {
     const g = jogo, c = g as unknown as { carPos: typeof g.walker.pos; carRot: import('three').Quaternion; carView: { door: import('three').Object3D; doorNow: number }; view: { bone(n: string): import('three').Bone | undefined } }, door = c.carView.door, v = g.walker.pos.clone(), hit = new Set<string>(); let bones = 0; g.loop.stop();
