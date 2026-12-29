@@ -1,0 +1,47 @@
+{
+  "seed": 4117, "name": "Corliss Ave com E 41 St",
+  "block": { "x": [-30, 30], "z": [-46, 46] }, "sidewalk": 4.5, "curb": 0.15,
+  "roads": { "west": [-50.5, -34.5], "east": [34.5, 45.5], "north": [-61.5, -50.5], "south": [50.5, 61.5] },
+  "limits": { "x": [-82, 77], "z": [-93, 93] },
+  "start": { "marcus": [-31.7, 0.15, 3.5], "marcusYaw": 3.14159, "car": [-36.0, 0.9, -4.5], "carYaw": 3.14159 },
+  "sun": { "azimuth": -9, "elevation": 8 },
+  "lots": [
+    { "id": "A", "x": [-30, -4], "z": [-46, -24], "style": "pedra", "floors": 11, "setback": 8, "shops": [5, 0], "faces": "WN" },
+    { "id": "B", "x": [-30, -5], "z": [-24, -8], "style": "tijoloA", "floors": 6, "shops": [2, 1], "faces": "W", "escape": true },
+    { "id": "C", "x": [-30, -6], "z": [-8, 8], "style": "tijoloB", "floors": 5, "shops": [3, 6], "faces": "WS", "escape": true },
+    { "id": "D", "x": [-30, -4], "z": [13, 27], "style": "ferro", "floors": 6, "shops": [4, 12], "faces": "WN" },
+    { "id": "E", "x": [-30, -4], "z": [27, 46], "style": "tijoloC", "floors": 7, "shops": [15, 8, 7], "faces": "WS", "shed": true },
+    { "id": "F", "x": [4, 30], "z": [-46, -20], "style": "vidro", "floors": 24, "shops": [11], "faces": "EN" },
+    { "id": "G", "x": [5, 30], "z": [-20, 0], "style": "tijoloB", "floors": 6, "shops": [13, 9], "faces": "E", "escape": true },
+    { "id": "H", "x": [4, 30], "z": [0, 20], "style": "pedra", "floors": 8, "shops": [10, 14], "faces": "E" },
+    { "id": "I", "x": [4, 30], "z": [20, 46], "style": "tijoloA", "floors": 6, "shops": [9, 1, 2], "faces": "ES", "escape": true },
+    { "id": "J", "x": [-4, 4], "z": [-46, -30], "style": "tijoloC", "floors": 3, "shops": [12], "faces": "N" },
+    { "id": "K", "x": [-4, 4], "z": [30, 46], "style": "ferro", "floors": 4, "shops": [5], "faces": "S" },
+
+    { "id": "O1", "x": [-79, -55], "z": [-46, -26], "style": "tijoloC", "floors": 8, "shops": [8, 14], "faces": "EN" },
+    { "id": "O2", "x": [-79, -55], "z": [-26, -4], "style": "pedra", "floors": 13, "setback": 9, "shops": [11, 5], "faces": "E" },
+    { "id": "O3", "x": [-79, -55], "z": [-4, 12], "style": "tijoloA", "floors": 6, "shops": [1, 9], "faces": "E", "escape": true },
+    { "id": "O4", "x": [-79, -55], "z": [12, 28], "style": "ferro", "floors": 7, "shops": [6, 4], "faces": "E" },
+    { "id": "O5", "x": [-79, -55], "z": [28, 46], "style": "tijoloB", "floors": 6, "shops": [7, 3], "faces": "ES", "escape": true },
+    { "id": "P1", "x": [50, 74], "z": [-46, -22], "style": "tijoloA", "floors": 7, "shops": [2, 13], "faces": "WN", "escape": true },
+    { "id": "P2", "x": [50, 74], "z": [-22, 2], "style": "ferro", "floors": 6, "shops": [12, 15], "faces": "W" },
+    { "id": "P3", "x": [50, 74], "z": [2, 24], "style": "tijoloC", "floors": 9, "shops": [0, 8], "faces": "W", "escape": true },
+    { "id": "P4", "x": [50, 74], "z": [24, 46], "style": "pedra", "floors": 10, "shops": [10, 6], "faces": "WS" },
+    { "id": "Q1", "x": [-30, -8], "z": [-88, -66], "style": "vidro", "floors": 18, "shops": [5], "faces": "SW" },
+    { "id": "Q2", "x": [-8, 10], "z": [-88, -66], "style": "tijoloA", "floors": 6, "shops": [4, 2], "faces": "S", "escape": true },
+    { "id": "Q3", "x": [10, 30], "z": [-88, -66], "style": "pedra", "floors": 9, "shops": [14, 7], "faces": "SE" },
+    { "id": "R1", "x": [-30, -10], "z": [66, 88], "style": "tijoloB", "floors": 7, "shops": [9, 13], "faces": "NW", "escape": true },
+    { "id": "R2", "x": [-10, 12], "z": [66, 88], "style": "pedra", "floors": 12, "setback": 8, "shops": [11, 10], "faces": "N" },
+    { "id": "R3", "x": [12, 30], "z": [66, 88], "style": "tijoloC", "floors": 6, "shops": [3, 1], "faces": "NE" },
+    { "id": "S1", "x": [-79, -55], "z": [-88, -66], "style": "tijoloB", "floors": 6, "shops": [0, 12], "faces": "ES", "escape": true },
+    { "id": "S2", "x": [50, 74], "z": [-88, -66], "style": "ferro", "floors": 7, "shops": [6, 14], "faces": "WS" },
+    { "id": "S3", "x": [-79, -55], "z": [66, 88], "style": "pedra", "floors": 10, "shops": [10, 15], "faces": "EN" },
+    { "id": "S4", "x": [50, 74], "z": [66, 88], "style": "tijoloA", "floors": 7, "shops": [5, 8], "faces": "WN" }
+  ],
+  "parked": [
+    { "at": [-36.0, -22], "yaw": 180, "paint": "#5b5f61" }, { "at": [-36.0, -30.2], "yaw": 180, "paint": "#7b2a22" }, { "at": [-36.0, 20], "yaw": 180, "paint": "#22262b" }, { "at": [-36.0, 33], "yaw": 180, "covered": true },
+    { "at": [-49.0, -36], "yaw": 0, "paint": "#b9b4a6" }, { "at": [-49.0, -14], "yaw": 0, "paint": "#2b3a4d" }, { "at": [-49.0, 2.2], "yaw": 0, "paint": "#8c8f8d" }, { "at": [-49.0, 24], "yaw": 0, "paint": "#3f4438" }, { "at": [-49.0, 38], "yaw": 0, "paint": "#6d5334" },
+    { "at": [36.0, -28], "yaw": 0, "paint": "#d0cbc0" }, { "at": [36.0, 10], "yaw": 0, "paint": "#30343a" }, { "at": [36.0, 31], "yaw": 0, "paint": "#4d2b2a" }, { "at": [44.0, -8], "yaw": 0, "covered": true }, { "at": [44.0, 18], "yaw": 0, "paint": "#4a5c5c" },
+    { "at": [-12, -52.0], "yaw": 90, "paint": "#2d2f33" }, { "at": [12, 52.0], "yaw": 90, "paint": "#8d8778" }, { "at": [-3, 60.0], "yaw": 90, "paint": "#39424e" }
+  ]
+}

@@ -1,0 +1,140 @@
+import { Euler, Group, Matrix4, Quaternion, Vector3, type Object3D } from 'three';
+import { clamp, damp, dampAngle, smooth, wrap } from './core/math';
+import { Loop } from './core/loop';
+import { guessTier, saveSettings, TIERS, type Settings, type Tier } from './core/settings';
+import { Physics } from './physics/physics';
+import { Input, type Actions } from './input/input';
+import { TouchControls } from './input/touch';
+import { GameCamera } from './camera/camera';
+import { MarcusView, Walker } from './actors/marcus';
+import { NO_INPUT, Vehicle, type VehicleSpec } from './vehicles/vehicle';
+import { buildParked, CarView, MODEL_Y } from './vehicles/carView';
+import { World } from './world/world';
+import { layout, onRoad } from './world/layout';
+import { Assets } from './render/assets';
+import type { Backend } from './render/backend';
+import { GameAudio } from './audio/audio';
+import { Hud, KEYS } from './ui/hud';
+import { Menu } from './ui/menu';
+import { Autopilot } from './debug/autopilot';
+import { mean, Meter, percentile, report } from './debug/meter';
+import calder from '../content/veiculos/calder-norte.json';
+
+type Mode = 'menu' | 'pe' | 'entrando' | 'dirigindo' | 'saindo';
+const SEAT = new Vector3(0.37, 0.52, -0.2), DOOR = new Vector3(1.34, 0, 0.12), LOAD = 500;
+
+export class Game {
+  readonly physics: Physics; readonly input: Input; readonly camera: GameCamera; readonly world = new World(); readonly audio = new GameAudio(); readonly hud: Hud; readonly menu: Menu; readonly loop: Loop; readonly touch: TouchControls; readonly pilot = new Autopilot(); readonly meter = new Meter();
+  mode: Mode = 'menu'; walker!: Walker; car!: Vehicle; private view!: MarcusView; private carView!: CarView; private parked: Object3D[] = []; private parkedMats: { envMap: unknown; }[] = []; private acts: Actions = { moveX: 0, moveY: 0, lookX: 0, lookY: 0, run: false, horn: false, drive: NO_INPUT };
+  private t = 0; private seq = 0; private path: Vector3[] = []; private from = { pos: new Vector3(), yaw: 0 }; private seatHip = new Vector3(); private readonly carPos = new Vector3(); private readonly carRot = new Quaternion(); private readonly a = { p: new Vector3(), q: new Quaternion() }; private readonly b = { p: new Vector3(), q: new Quaternion() };
+  private ratio = 1; private slow = 0; private ok = 0; private bench = 0; private windowMs: number[] = []; private exitSide = 1; private action: { label: string; run: () => void } | null = null; private shake = 0; paused = false; private debugEl: HTMLElement | null = null; private hintCar = true; private lastTier: Tier | null = null; private frozen = false;
+
+  private constructor(physics: Physics, readonly backend: Backend, readonly settings: Settings, host: HTMLElement) {
+    this.physics = physics; this.input = new Input(backend.canvas); this.camera = new GameCamera(physics); this.hud = new Hud(host); this.touch = new TouchControls(this.input, host);
+    this.menu = new Menu(host, settings, { play: () => this.play(), resume: () => this.resume(), restart: () => { this.restart(); this.resume(); }, change: () => { saveSettings(settings); this.apply(); }, bench: () => this.runBench(), click: () => { this.audio.start(); this.audio.tick(); } });
+    this.loop = new Loop({ step: (dt) => this.step(dt), frame: (dt, a) => this.frame(dt, a) }); this.hud.pauseBtn.addEventListener('click', () => this.pause()); this.input.onDevice = (d) => this.deviceChanged(d); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.playing) this.pause(); this.audio.suspend(true); } else if (!this.paused) this.audio.suspend(false); }); addEventListener('resize', () => this.resize());
+  }
+  static async create(backend: Backend, settings: Settings, host: HTMLElement): Promise<Game> { const g = new Game(await Physics.create(), backend, settings, host); await g.load(); return g; }
+  get playing(): boolean { return this.mode !== 'menu' && !this.paused; }
+
+  private async load(): Promise<void> {
+    const as = new Assets((k) => this.menu.progress(k * 0.9)); as.anisotropy = Math.min(this.backend.maxAnisotropy, TIERS[this.settings.tier].anisotropy); const lite = this.settings.tier === 'essencial';
+    const [marcus, car, mid, covered] = await Promise.all([as.model(lite ? 'marcus_medio' : 'marcus'), as.model('calder'), as.model('calder_medio'), as.model('carro_coberto'), this.world.build(as, this.physics)]); const spec = calder as VehicleSpec, s = layout.start;
+    this.walker = new Walker(this.physics, s.marcus, s.marcusYaw); this.view = new MarcusView(marcus.scene, marcus.clips); this.world.scene.add(this.view.root); this.seatHip = this.view.measureSeat(); this.view.onStep = (run) => this.audio.footstep(run, onRoad(this.walker.pos.x, this.walker.pos.z), this.walker.crouch);
+    this.car = new Vehicle(spec, this.physics, s.car, s.carYaw); this.carView = new CarView(car.scene, spec); this.world.scene.add(this.carView.root); const p = buildParked(this.world.scene, mid.scene, covered.scene, layout.parked, spec); this.parked = p.meshes; this.parkedMats = p.mats as never; this.carView.setCaster(p.baked);
+    for (const c of layout.parked) this.physics.box({ x: c.at[0]!, y: 0.72, z: c.at[1]!, hx: 0.88, hy: 0.66, hz: 2.28, yaw: (c.yaw * Math.PI) / 180, friction: 0.3 });
+    for (let i = 0; i < 90; i++) { this.car.step(NO_INPUT, 1 / 60); this.physics.step(); } this.snapshot(); this.a.p.copy(this.b.p); this.a.q.copy(this.b.q); this.placeCar(1); this.resize(); this.apply(); this.camera.title(0, true); this.world.update(0, this.walker.pos); this.view.update(0.016, this.walker, null); this.poseOnFoot(1); await this.backend.warm(this.world.scene, this.camera.cam); this.menu.progress(1);
+    this.capture(); this.backend.render(this.world.scene, this.camera.cam);
+  }
+  private capture(): void { this.world.capture(this.backend, TIERS[this.settings.tier].probe, [this.carView.root, this.view.root]); const e = this.world.reflection(this.carPos); for (const m of this.parkedMats) m.envMap = e; this.carView.setReflection(e); }
+  start(): void { this.menu.ready(); this.loop.start(); }
+
+  // ---- estados
+  play(): void { this.audio.start(); this.audio.setVolume(this.settings.volume); this.menu.showTitle(false); this.hud.fade.classList.add('ver'); if (this.input.device === 'toque') this.fullscreen(); if (this.input.device === 'teclado') this.input.lock(); setTimeout(() => { this.restart(); this.hud.fade.classList.remove('ver'); this.hud.show(true); this.hud.where(layout.name); this.hud.help(KEYS[this.input.device].hint.foot); this.input.enabled = true; this.input.flush(); }, 380); }
+  private fullscreen(): void { try { void document.documentElement.requestFullscreen?.().then(() => (screen.orientation as unknown as { lock?: (o: string) => Promise<void> }).lock?.('landscape')).catch(() => undefined); } catch { /* iPhone não permite: segue normal */ } }
+  restart(): void { const s = layout.start; this.view.seated = false; this.walker.teleport(new Vector3().fromArray(s.marcus), s.marcusYaw); this.walker.setSolid(true); this.walker.crouch = false; this.car.setLoad(0); this.car.reset({ x: s.car[0], y: s.car[1], z: s.car[2] }, s.carYaw); this.carView.doorOpen = 0; this.mode = 'pe'; this.camera.snap(s.marcusYaw - 0.18); this.hintCar = true; }
+  pause(): void { if (!this.playing) return; this.paused = true; this.loop.paused = true; this.input.enabled = false; this.input.release(); this.input.unlock(); this.audio.setHorn(false); this.audio.suspend(true); this.menu.pause(); }
+  resume(): void { if (this.mode === 'menu') { this.menu.showTitle(true); return; } this.paused = false; this.loop.paused = false; this.menu.close(); this.input.enabled = true; this.input.flush(); if (this.input.device === 'teclado') this.input.lock(); this.audio.suspend(false); this.audio.setVolume(this.settings.volume); }
+  private deviceChanged(d: string): void { document.getElementById('ui')!.classList.toggle('dedos', d === 'toque'); }
+  apply(): void {
+    const s = this.settings; if (s.auto && !this.lastTier) s.tier = guessTier(); const t = TIERS[s.tier]; this.input.sensitivity = s.look; this.input.invertY = s.invertY; this.input.steerHelp = s.steerHelp; this.camera.reduceMotion = s.reduceMotion; this.audio.setVolume(s.volume); if (this.lastTier !== s.tier) { this.lastTier = s.tier; this.world.apply(t); this.backend.post(t.post); for (const m of this.parked) m.castShadow = true; this.ratio = Math.min(devicePixelRatio, t.scale[1]); this.resize(); }
+  }
+  resize(): void { const w = innerWidth, h = innerHeight; this.backend.size(w, h, this.ratio); this.camera.resize(w, h); }
+
+  // ---- entrar, sair e carregar
+  private local(v: Vector3): Vector3 { return v.clone().applyQuaternion(this.carRot).add(this.carPos).setY(v.y); }
+  private ground(): number { return Math.max(0, this.carPos.y + MODEL_Y); }
+  private findAction(): void {
+    this.action = null; if (this.mode === 'dirigindo') { if (Math.abs(this.car.speed) < 2.2) this.action = { label: 'Sair do carro', run: () => this.leave() }; return; } if (this.mode !== 'pe') return;
+    const p = this.walker.pos.clone().sub(this.carPos).applyQuaternion(this.carRot.clone().invert()), side = Math.abs(p.x) - 0.92, end = Math.abs(p.z) - 2.35; if (!this.car.upright()) { if (Math.hypot(p.x, p.z) < 4) this.action = { label: 'Desvirar o carro', run: () => this.flip() }; return; }
+    if (p.z < -2.2 && end < 1.2 && Math.abs(p.x) < 0.95) { const full = this.car.load > 0; this.action = { label: full ? 'Descarregar' : `Carregar ${LOAD} kg`, run: () => { this.view.play('interagir', 1.5); this.walker.yaw = this.car.yaw; setTimeout(() => { this.car.setLoad(full ? 0 : LOAD); this.audio.cargo(); this.hud.tell(full ? 'Porta-malas vazio. O carro voltou ao peso normal.' : `${LOAD} kg no porta-malas. Sinta a diferença ao frear e fazer curva.`, 5); }, 420); } }; return; }
+    if (side < 1.5 && end < 0.7) this.action = { label: 'Entrar no carro', run: () => this.enter() };
+  }
+  flip(): void { const p = this.car.body.translation(); this.car.reset({ x: p.x, y: 1.1, z: p.z }, this.car.yaw); this.audio.thud(0.4); }
+  private enter(): void {
+    const p = this.walker.pos.clone().sub(this.carPos).applyQuaternion(this.carRot.clone().invert()), g = this.walker.pos.y, L = (x: number, z: number): Vector3 => this.local(new Vector3(x, 0, z)).setY(g); this.path = []; if (p.x < 0.95) { const f = p.z > 0 ? 1 : -1; if (p.x < -0.5 || Math.abs(p.z) < 2.4) this.path.push(L(-1.35, f * 2.85)); this.path.push(L(1.35, f * 2.85)); } else if (Math.abs(p.z) > 2) this.path.push(L(1.4, Math.sign(p.z) * 1.9)); this.path.push(L(DOOR.x, DOOR.z)); this.mode = 'entrando'; this.seq = 0; this.t = 0; this.walker.crouch = false; this.walker.setSolid(false);
+  }
+  private leave(): void { const free = (x: number, z: number): boolean => { const p = this.local(new Vector3(x, 0, z)); return !this.physics.overlaps(p.x, this.ground() + 1.12, p.z, 0.26, 0.7, 0.26, this.car.body); }; this.exitSide = free(DOOR.x, DOOR.z) ? 1 : free(-DOOR.x, DOOR.z) ? -1 : 0; if (!this.exitSide) { this.hud.tell('Sem espaço para abrir a porta.'); return; } this.mode = 'saindo'; this.seq = 0; this.t = 0; this.audio.setHorn(false); }
+  /** Sequências curtas de entrar e sair. Rodam no passo fixo. */
+  private sequence(dt: number): void {
+    const w = this.walker; this.t += dt; w.prev.copy(w.pos); w.prevYaw = w.yaw; const face = this.car.yaw - Math.PI / 2;
+    if (this.mode === 'entrando') {
+      if (this.seq === 0) { const q = this.path[0]!, d = q.clone().sub(w.pos).setY(0), l = d.length(), v = l > 1.6 || this.path.length > 1 ? 2.1 : 1.45; if (l < 0.09 || this.t > 7) { this.path.shift(); if (!this.path.length || this.t > 7) { this.seq = 1; this.t = 0; w.speed = 0; this.view.play('interagir', 1.7); } } else { d.multiplyScalar(Math.min(1, (v * dt) / l)); w.pos.add(d); w.speed = damp(w.speed, v, 8, dt); w.yaw = dampAngle(w.yaw, Math.atan2(d.x, d.z), 9, dt); } }
+      else if (this.seq === 1) { w.speed = damp(w.speed, 0, 14, dt); w.yaw = dampAngle(w.yaw, face, 10, dt); const q = this.local(DOOR); w.pos.x = damp(w.pos.x, q.x, 8, dt); w.pos.z = damp(w.pos.z, q.z, 8, dt); if (this.t > 0.38 && !this.carView.doorOpen) { this.carView.doorOpen = 1; this.audio.door(true); } if (this.t > 0.92) { this.seq = 2; this.t = 0; this.from.pos.copy(w.pos); this.from.yaw = w.yaw; this.view.seated = true; } }
+      else if (this.t > 1.02 && this.carView.doorOpen) { this.carView.doorOpen = 0; setTimeout(() => this.audio.door(false), 260); } else if (this.t > 1.5) { this.mode = 'dirigindo'; this.audio.ignition(); this.camera.look(0, 0); if (this.hintCar) { this.hud.help(KEYS[this.input.device].hint.car); this.hintCar = false; } }
+    } else {
+      const q = this.local(new Vector3(DOOR.x * this.exitSide, 0, DOOR.z)).setY(this.ground()); if (this.seq === 0) { if (this.exitSide > 0) this.carView.doorOpen = 1; this.audio.door(true); this.seq = 1; this.t = 0; }
+      else if (this.seq === 1 && this.t > 0.42) { this.seq = 2; this.t = 0; this.from.pos.copy(q); this.from.yaw = this.car.yaw + (this.exitSide * Math.PI) / 2; this.view.seated = false; w.teleport(q, this.from.yaw); } else if (this.seq === 2 && this.t > 0.85) { this.carView.doorOpen = 0; setTimeout(() => this.audio.door(false), 260); w.teleport(q, this.from.yaw); w.setSolid(true); this.mode = 'pe'; }
+    }
+  }
+
+  // ---- laço
+  private snapshot(): void { const p = this.car.body.translation(), q = this.car.body.rotation(); this.a.p.copy(this.b.p); this.a.q.copy(this.b.q); this.b.p.set(p.x, p.y, p.z); this.b.q.set(q.x, q.y, q.z, q.w); }
+  private step(dt: number): void {
+    const A = this.acts, w = this.walker; if (this.mode === 'pe') { const y = this.camera.yaw, s = Math.sin(y), c = Math.cos(y); w.step({ x: s * A.moveY - c * A.moveX, z: c * A.moveY + s * A.moveX }, A.run && !w.crouch, dt); } else if (this.mode === 'entrando' || this.mode === 'saindo') this.sequence(dt);
+    const d = this.mode !== 'dirigindo' ? NO_INPUT : this.bench > 0 || this.autodrive ? this.pilot.drive(this.b.p.x, this.b.p.z, this.car.yaw, this.car.speed) : A.drive; this.car.step(d, dt); this.physics.step(); this.snapshot(); if (this.car.impact > 0.9) { const k = clamp(this.car.impact / 9, 0.12, 1); this.audio.thud(k); this.shake = Math.max(this.shake, k); this.rumble(k); }
+  }
+  /** Usado pelos testes automáticos: o carro segue a volta padrão. */
+  autodrive = false;
+  private rumble(k: number): void { if (this.input.device !== 'controle') return; try { for (const g of navigator.getGamepads()) void (g?.vibrationActuator as unknown as { playEffect?: (t: string, o: object) => Promise<unknown> } | undefined)?.playEffect?.('dual-rumble', { duration: 160, strongMagnitude: k, weakMagnitude: k * 0.6 })?.catch(() => undefined); } catch { /* sem vibração */ } }
+  private placeCar(alpha: number): void { this.carPos.lerpVectors(this.a.p, this.b.p, alpha); this.carRot.slerpQuaternions(this.a.q, this.b.q, alpha); }
+  private poseOnFoot(alpha: number): void { const w = this.walker, r = this.view.root; r.position.lerpVectors(w.prev, w.pos, alpha); r.quaternion.setFromEuler(new Euler(0, w.prevYaw + wrap(w.yaw - w.prevYaw) * alpha, 0)); }
+  private poseSeated(k: number): void { const r = this.view.root, tilt = new Quaternion().setFromEuler(new Euler(-0.13, 0, 0)), at = new Vector3(SEAT.x, SEAT.y + MODEL_Y, SEAT.z).sub(this.seatHip.clone().applyQuaternion(tilt)), p = at.applyQuaternion(this.carRot).add(this.carPos), q = this.carRot.clone().multiply(tilt); if (k >= 1) { r.position.copy(p); r.quaternion.copy(q); return; } const e = smooth(k), f = new Quaternion().setFromEuler(new Euler(0, this.from.yaw, 0)); r.position.lerpVectors(this.from.pos, p, e); r.quaternion.slerpQuaternions(f, q, e); }
+
+  private frame(dt: number, alpha: number): void {
+    const I = this.input; const driving = this.mode === 'dirigindo'; this.acts = I.read(dt, driving, this.car.speed); this.menuKeys(); if (this.paused || this.frozen) { if (!this.frozen) this.backend.render(this.world.scene, this.camera.cam); return; }
+    this.time += dt; this.placeCar(alpha); this.camera.look(this.acts.lookX, this.acts.lookY); if (this.mode !== 'menu') this.playerKeys();
+    const inCar = driving || (this.mode === 'entrando' && this.seq === 2) || (this.mode === 'saindo' && this.seq < 2); if (inCar) this.poseSeated(this.mode === 'entrando' ? this.t / 0.95 : 1); else if (this.mode === 'saindo') this.poseSeated(1 - this.t / 0.8); else this.poseOnFoot(alpha);
+    const w = this.walker, look = wrap(this.camera.yaw - w.yaw), title = this.mode === 'menu'; this.view.steer = this.car.steer * 2; this.view.update(dt, w, title ? { yaw: Math.sin(this.time * 0.23) * 0.7, pitch: 0 } : inCar ? { yaw: -this.car.steer * 1.1 - (this.car.gear < 0 ? 0.9 : 0), pitch: 0 } : Math.abs(look) < 1.9 ? { yaw: look, pitch: this.camera.pitch * 0.5 } : null);
+    this.carView.update(dt, this.car, this.carPos, this.carRot, driving); const foot = this.view.root.position, focus = inCar ? this.carPos : foot;
+    if (title) this.camera.title(this.time, this.settings.reduceMotion); else this.camera.update(dt, { pos: inCar ? new Vector3(this.carPos.x, this.ground(), this.carPos.z) : foot, yaw: inCar ? this.car.yaw : w.yaw, speed: inCar ? this.car.speed : w.speed, driving: inCar, run: this.acts.run, crouch: w.crouch, body: inCar || this.mode !== 'pe' ? this.car.body : undefined, reverse: this.car.gear < 0 && this.car.speed < -1, shake: this.shake }); this.shake = damp(this.shake, 0, 6, dt);
+    const e = this.world.reflection(this.carPos); this.carView.setReflection(e); this.view.setReflection(this.world.reflection(foot)); this.world.update(dt, focus);
+    this.audio.engine({ on: driving, rpm: this.car.rpm, load: this.car.throttle, speed: this.car.speed, slip: this.car.slip, mass: this.car.mass, inside: inCar ? 1 : 0 }); this.audio.setHorn(driving && this.acts.horn); this.audio.ambience(dt, Math.hypot(focus.x + 39.4, focus.z + 40)); if (title) this.audio.engine({ on: false, rpm: 0, load: 0, speed: 0, slip: 0, mass: 1560, inside: 0 });
+    this.findAction(); if (!title) { this.hud.action(this.action?.label ?? null, I.device); this.hud.car(driving, Math.abs(this.car.speed) * 3.6, this.car.gear, this.car.load); if (++this.frames % 2 === 0) this.hud.minimap(focus.x, focus.z, this.camera.yaw, inCar ? this.car.yaw : w.yaw, inCar ? null : { x: this.carPos.x, z: this.carPos.z, yaw: this.car.yaw }); } this.touch.update(I.device === 'toque' && this.playing, driving, this.action ? (this.action.label.startsWith('Sair') ? 'Sair' : this.action.label.startsWith('Entrar') ? 'Entrar' : this.action.label.split(' ')[0]!) : null);
+    this.backend.render(this.world.scene, this.camera.cam); this.adapt(dt);
+  }
+  private frames = 0; time = 0;
+  private playerKeys(): void { const I = this.input; if (I.take('interact')) this.action?.run(); if (I.take('crouch') && this.mode === 'pe') this.walker.crouch = !this.walker.crouch; if (I.take('lights') && this.mode === 'dirigindo') { this.carView.lightsOn = !this.carView.lightsOn; this.audio.tick(); } if (I.take('reset') && this.mode === 'dirigindo' && !this.car.upright()) this.flip(); if (I.take('pause')) this.pause(); }
+  private menuKeys(): void { const I = this.input; if (this.playing) { I.take('confirm'); for (const k of ['up', 'down', 'left', 'right', 'camera'] as const) I.take(k); return; } const pad = I.device === 'controle'; if (I.take('up')) this.menu.move(-1); if (I.take('down')) this.menu.move(1); if (I.take('left')) { if (pad) this.menu.adjust(-1); } if (I.take('right')) { if (pad) this.menu.adjust(1); } if (I.take('confirm') && pad) this.menu.activate(); if (I.take('pause')) this.menu.back(); I.take('interact'); }
+
+  /** Ajusta a resolução interna devagar, com margem para não oscilar. */
+  private adapt(dt: number): void {
+    const ms = dt * 1000; if (this.bench > 0) this.benchTick(dt, ms); this.windowMs.push(ms); if (this.debugEl && this.frames % 20 === 0) { const s = this.backend.stats(); this.debugEl.textContent = `${this.backend.label}  ${(1000 / mean(this.windowMs)).toFixed(0)} q/s  p95 ${percentile(this.windowMs, 0.95).toFixed(0)} ms  cpu ${this.loop.cpu.toFixed(1)} ms\n${s.calls} chamadas  ${(s.triangles / 1000).toFixed(0)} mil tri  escala ${this.ratio.toFixed(2)}  ${this.settings.tier}`; }
+    if (this.windowMs.length < 45) return; const T = TIERS[this.settings.tier], goal = 1000 / T.fps, p = percentile(this.windowMs, 0.7), [lo, hi] = [Math.min(devicePixelRatio, T.scale[0]), Math.min(devicePixelRatio, T.scale[1])]; this.windowMs = []; if (this.locked) return; if (p > goal * 1.12) { this.slow++; this.ok = 0; } else if (p < goal * 0.86) { this.ok++; this.slow = 0; } else this.slow = this.ok = 0;
+    if (this.slow >= 2) { this.slow = 0; if (this.ratio > lo + 0.02) { this.ratio = Math.max(lo, this.ratio * 0.87); this.resize(); } else if (this.settings.auto && this.settings.tier !== 'essencial' && this.bench <= 0) { this.settings.tier = this.settings.tier === 'cinema' ? 'equilibrado' : 'essencial'; this.apply(); } } else if (this.ok >= 5 && this.ratio < hi - 0.02) { this.ok = 0; this.ratio = Math.min(hi, this.ratio * 1.08); this.resize(); }
+  }
+  /** Trava a resolução (prints e testes). */
+  locked = false;
+  setRatio(r: number): void { this.ratio = r; this.locked = true; this.resize(); }
+  debug(host: HTMLElement): void { this.debugEl = document.createElement('div'); this.debugEl.className = 'depurar'; host.append(this.debugEl); }
+  /** Volta padrão de 30 s com o carro no automático; no fim mostra um texto para copiar. */
+  runBench(): void { this.audio.start(); if (this.mode === 'menu') { this.menu.showTitle(false); this.hud.show(true); } this.restart(); this.resume(); this.input.enabled = false; this.seatNow(); this.pilot.i = 0; this.meter.clear(); this.bench = 31; this.hud.tell('Teste em andamento: 30 segundos. Não toque na tela.', 6); }
+  seatNow(): void { this.mode = 'dirigindo'; this.view.seated = true; this.walker.setSolid(false); this.carView.doorOpen = 0; }
+  private benchTick(dt: number, ms: number): void { this.bench -= dt; if (this.bench < 30) this.meter.add(ms, this.loop.cpu, this.backend); if (this.bench > 0) return; this.bench = 0; const t = report(this.meter, this.backend, { tier: this.settings.tier, ratio: this.ratio, w: innerWidth, h: innerHeight }); this.lastReport = t; this.restart(); this.paused = true; this.loop.paused = true; this.input.unlock(); this.audio.suspend(true); this.menu.report(t); }
+  lastReport = '';
+  /** Para os testes: posição de quem está sendo controlado. */
+  get where(): { x: number; y: number; z: number; mode: Mode; speed: number } { const p = this.mode === 'dirigindo' ? this.b.p : this.walker.pos; return { x: p.x, y: p.y, z: p.z, mode: this.mode, speed: this.mode === 'dirigindo' ? this.car.speed : this.walker.speed }; }
+  /** Câmera livre para prints. */
+  shot(pos: number[], at: number[], fov: number): void { const c = this.camera.cam; this.frozen = true; c.position.fromArray(pos); c.fov = fov; c.updateProjectionMatrix(); c.lookAt(new Vector3().fromArray(at)); this.world.update(0, new Vector3(pos[0]!, 0, pos[2]!)); this.backend.render(this.world.scene, c); void Matrix4; void Group; }
+  thaw(): void { this.frozen = false; }
+}
