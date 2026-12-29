@@ -2,6 +2,16 @@
 
 Lista tirada do vídeo "10 repositórios grátis". O jogo roda no navegador com Three.js, então só entram as que funcionam nesse ambiente.
 
+> Este ramo é separado da `main`. O plano aprovado está em `docs/04-arquitetura.md` e vale mais que esta lista.
+
+## Como combinam com o plano
+
+- **meshoptimizer:** já está previsto no plano.
+- **Recast Navigation:** serve para a malha de navegação de combate e interiores (etapas 5 e 6).
+- **FastNoise Lite:** serve para gerar a área rural (etapa 3).
+- **Effekseer:** funciona com WebGL. Não foi testado com o `WebGPURenderer` do plano; decidir depois da comparação de renderizadores.
+- **Jolt Physics:** faz o mesmo que o Rapier, que o plano já escolheu. Usar só um dos dois. Trocar exige refazer a condução.
+
 ## Instaladas
 
 | Ferramenta | Para que serve no jogo | Como importar |
