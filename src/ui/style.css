@@ -25,7 +25,7 @@ h1, h2, .cond { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; fon
 .menu button.principal:focus:not(:hover) { background: var(--sodio); } .menu button.principal:focus-visible { outline-color: var(--osso); }
 .nota { margin-top: 14px; max-width: 46ch; color: #cfcabf; text-wrap: pretty; }
 
-.folha { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--c) var(--d) var(--b) var(--e); background: rgb(20 22 25 / .72); pointer-events: auto; overflow: auto; }
+.folha { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: var(--c) var(--d) var(--b) var(--e); background: rgb(20 22 25 / .72); pointer-events: auto; overflow: auto; }
 .folha > section { width: min(620px, 100%); max-height: 100%; overflow: auto; background: var(--asfalto); padding: clamp(18px, 4vmin, 34px); touch-action: pan-y; }
 .folha h2 { font-size: clamp(28px, 5vmin, 40px); line-height: 1; margin-bottom: 18px; }
 .linha { display: grid; grid-template-columns: 1fr minmax(150px, 46%); gap: 16px; align-items: center; min-height: 52px; border-top: 1px solid rgb(237 232 220 / .16); }
@@ -36,13 +36,13 @@ table.teclas { width: 100%; border-collapse: collapse; } table.teclas td, table.
 pre.relato { white-space: pre-wrap; font: 500 16px/1.4 Barlow, sans-serif; background: #111315; padding: 14px; user-select: text; -webkit-user-select: text; max-height: 46vh; overflow: auto; }
 
 /* durante o jogo */
-.hud { position: absolute; inset: 0; opacity: 0; transition: opacity .4s; } .hud.ver { opacity: 1; }
+.hud { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .4s; } .hud.ver { opacity: 1; }
 .mapa { position: absolute; left: var(--e); bottom: var(--b); width: 176px; height: 116px; background: var(--asfalto); outline: 1px solid rgb(237 232 220 / .35); opacity: .9; }
 .velocidade { position: absolute; right: var(--d); bottom: var(--b); text-align: right; font-family: "Barlow Condensed", sans-serif; font-weight: 600; line-height: .9; text-shadow: 0 0 10px rgb(0 0 0 / .65), 0 1px 2px rgb(0 0 0 / .6); opacity: 0; transition: opacity .4s; } .velocidade.ver { opacity: 1; }
 .velocidade b { font-size: 56px; font-variant-numeric: tabular-nums; } .velocidade span { font-size: 20px; margin-left: .3em; } .velocidade small { display: block; font-size: 19px; margin-top: 8px; color: var(--sodio); }
-.local, .dica { position: absolute; text-shadow: 0 0 10px rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .7); opacity: 0; transition: opacity .6s; } .local.ver, .dica.ver { opacity: 1; }
+.local, .dica { position: absolute; text-shadow: 0 0 10px rgb(0 0 0 / .7), 0 1px 2px rgb(0 0 0 / .7); opacity: 0; transition: opacity .6s; } .local.ver, .dica.ver { opacity: 1; } .dica { background: rgb(20 22 25 / .6); padding: 8px 14px; }
 .local { left: var(--e); bottom: calc(var(--b) + 130px); font: 600 24px/1.1 "Barlow Condensed", sans-serif; }
-.dica { right: var(--d); top: var(--c); max-width: 32ch; text-align: right; }
+.dica { right: var(--d); top: var(--c); max-width: min(46ch, 52vw); text-align: right; }
 .acao { position: absolute; left: 50%; bottom: calc(var(--b) + 34px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; background: var(--osso); color: var(--asfalto); padding: 0 18px 0 0; min-height: 44px; font: 600 21px/1 "Barlow Condensed", sans-serif; opacity: 0; transition: opacity .18s; } .acao.ver { opacity: 1; }
 .acao kbd { background: var(--sodio); font: inherit; min-width: 44px; min-height: 44px; display: grid; place-items: center; padding: 0 10px; }
 .aviso { position: absolute; left: 50%; top: calc(var(--c) + 44px); transform: translateX(-50%); background: var(--asfalto); padding: 10px 18px; opacity: 0; transition: opacity .3s; max-width: 90vw; text-align: center; } .aviso.ver { opacity: 1; }
@@ -61,7 +61,7 @@ pre.relato { white-space: pre-wrap; font: 500 16px/1.4 Barlow, sans-serif; backg
 .carregando { position: absolute; inset: 0; background: var(--asfalto); display: grid; place-content: center; gap: 16px; text-align: center; transition: opacity .8s, visibility 0s .8s; pointer-events: auto; padding: 24px; z-index: 5; } .carregando.sai { opacity: 0; visibility: hidden; pointer-events: none; } .carregando b { font: 600 clamp(60px, 16vmin, 130px)/.9 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; } .carregando b small { font-size: .4em; }
 .girar { position: fixed; inset: 0; z-index: 9; background: var(--asfalto); display: none; place-content: center; text-align: center; gap: 10px; padding: 30px; pointer-events: auto; font-size: 18px; } .girar b { font: 600 34px/1 "Barlow Condensed", sans-serif; }
 @media (orientation: portrait) and (pointer: coarse) { .girar { display: grid; } }
-.preto { position: absolute; inset: 0; background: #0c0d0e; opacity: 0; transition: opacity .35s; } .preto.ver { opacity: 1; }
+.preto { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #0c0d0e; opacity: 0; transition: opacity .35s; } .preto.ver { opacity: 1; }
 .depurar { position: absolute; left: 50%; top: 6px; transform: translateX(-50%); font: 500 14px/1.35 ui-monospace, monospace; background: rgb(0 0 0 / .72); padding: 6px 10px; white-space: pre; }
 @media (max-height: 430px) { .etiqueta { margin-bottom: 10px; } .menu button { min-height: 44px; font-size: 20px; } .menu button.principal { min-height: 48px; font-size: 24px; } .nota { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition-duration: .01s !important; } }

@@ -181,4 +181,11 @@ Modo de depuração em `#debug`, porque o artifact não aceita parâmetros no en
 - **Ajustes de osso por cima da animação** são desfeitos antes do quadro seguinte. O mixer do Three.js não regrava um osso cujo valor não mudou, e os ajustes se somavam: foi isso que dobrou a coluna. `tests/jogo/corpo.spec.ts` protege contra a volta do defeito.
 - **Objetos soltos** (lixeira 17 kg, caixa 3 kg, cone 3,2 kg) e **carros estacionados** (1.480 kg, freio de mão puxado) são corpos dinâmicos. Hidrantes, postes, árvores e caixas elétricas são fixos.
 - **Carro do jogador:** aderência perto de 0,9 g, inclina em curva e em freada, 0 a 100 km/h em 7,1 s e 100 a 0 em 32 m, vazio.
-- **Ainda simplificado:** a lataria não amassa, ninguém se machuca em batidas e a perna de Marcus encosta na porta aberta ao sair.
+- **Porta:** gira na dobradiça. A compressão do modelo leva a origem da peça para o meio dela; `carView.ts` recoloca o eixo. Marcus espera de lado enquanto ela abre e fecha.
+- **Câmera:** desvia de paredes e carros. Sem espaço, Marcus fica transparente em vez de cobrir a tela.
+- **Ritmo:** o jogo alcança o relógio até 6 quadros por segundo; abaixo disso desacelera.
+- **Ações com atraso** (carga, som da porta) usam o tempo do jogo: param na pausa e somem ao recomeçar.
+- **Mouse:** se a página não deixar prender o ponteiro, ele gira a câmera solto, e as bordas da tela continuam o giro.
+- **Ainda simplificado:** a lataria não amassa, a tampa do porta-malas não abre, ninguém se machuca em batidas. Ainda não há pedestres nem trânsito.
+
+`tests/unidade/cenario.test.ts` e `tests/jogo/bugs.spec.ts` guardam um teste para os defeitos achados jogando.

@@ -1,4 +1,6 @@
 export const STEP = 1 / 60;
+/** Até este atraso o jogo alcança o relógio; abaixo de 6 quadros por segundo ele desacelera em vez de travar. */
+const MAX = STEP * 10;
 export interface LoopHooks { step(dt: number): void; frame(dt: number, alpha: number): void }
 
 /** Passo fixo de 1/60 s para as regras; imagem na taxa que o aparelho conseguir. */
@@ -13,7 +15,7 @@ export class Loop {
   advance(elapsed: number): void {
     const t0 = performance.now(); const dt = Math.min(Math.max(elapsed, 0), 0.25);
     if (!this.paused) {
-      this.acc = Math.min(this.acc + dt, STEP * 4);
+      this.acc = Math.min(this.acc + dt, MAX);
       while (this.acc >= STEP - 1e-9) { this.hooks.step(STEP); this.acc -= STEP; }
     }
     this.hooks.frame(dt, Math.min(1, Math.max(0, this.acc / STEP))); this.cpu = performance.now() - t0;

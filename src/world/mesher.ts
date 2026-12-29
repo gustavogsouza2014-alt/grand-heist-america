@@ -28,10 +28,11 @@ export class Mesher {
     const vx = t[1] * uz - t[2] * uy, vy = t[2] * ux - t[0] * uz, vz = t[0] * uy - t[1] * ux, k = this.count;
     for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2, c = Math.cos(g), s = Math.sin(g), x = ux * c + vx * s, y = uy * c + vy * s, z = uz * c + vz * s;
       for (const [q, r, v] of [[a, r0, 0], [b, r1, 1]] as const) { this.p.push(q[0] + x * r, q[1] + y * r, q[2] + z * r); this.n.push(x, y, z); this.u.push(i / n, v * l); this.c.push(...col); if (this.alpha) this.c.push(1); }
-      if (i < n) { const j = k + i * 2; this.ix.push(j, j + 1, j + 2, j + 2, j + 1, j + 3); } }
+      if (i < n) { const j = k + i * 2; this.ix.push(j, j + 2, j + 1, j + 2, j + 3, j + 1); } }
     this.count += (n + 1) * 2;
   }
-  disc(x: number, y: number, z: number, r: number, col: RGB, n = 10): void { const k = this.count; this.p.push(x, y, z); this.n.push(0, 1, 0); this.u.push(0.5, 0.5); this.c.push(...col); if (this.alpha) this.c.push(1); for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2; this.p.push(x + Math.cos(g) * r, y, z + Math.sin(g) * r); this.n.push(0, 1, 0); this.u.push(0.5 + Math.cos(g) / 2, 0.5 + Math.sin(g) / 2); this.c.push(...col); if (this.alpha) this.c.push(1); if (i < n) this.ix.push(k, k + 2 + i, k + 1 + i); } this.count += n + 2; }
+  /** Tampa redonda, vista de cima ou, com `under`, de baixo. */
+  disc(x: number, y: number, z: number, r: number, col: RGB, n = 10, under = false): void { const up = under ? -1 : 1, k = this.count; this.p.push(x, y, z); this.n.push(0, up, 0); this.u.push(0.5, 0.5); this.c.push(...col); if (this.alpha) this.c.push(1); for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2; this.p.push(x + Math.cos(g) * r, y, z + Math.sin(g) * r); this.n.push(0, up, 0); this.u.push(0.5 + Math.cos(g) / 2, 0.5 + Math.sin(g) / 2); this.c.push(...col); if (this.alpha) this.c.push(1); if (i < n) this.ix.push(k, k + (under ? 1 : 2) + i, k + (under ? 2 : 1) + i); } this.count += n + 2; }
   geometry(): BufferGeometry {
     const g = new BufferGeometry(), f = (a: number[], size: number) => new BufferAttribute(new Float32Array(a), size);
     g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', new BufferAttribute(Int8Array.from(this.n, (v) => Math.round(v * 127)), 3, true)); g.setAttribute('uv', f(this.u, 2));

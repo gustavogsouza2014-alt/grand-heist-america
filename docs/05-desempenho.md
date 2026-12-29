@@ -136,5 +136,8 @@ Uma etapa só termina quando:
 | 29/12/2026 | 2, correção | O mesmo | Essencial | não medido | 120 | 246 mil triângulos |
 | 29/12/2026 | 2, correção | O mesmo | Equilibrado | não medido | 166 | 458 mil triângulos |
 | 29/12/2026 | 2, correção | O mesmo | Cinema | não medido | 175 | 517 mil triângulos |
+| 29/12/2026 | 2, caça aos defeitos | O mesmo | Essencial | não medido | 120 | 244 mil triângulos |
+| 29/12/2026 | 2, caça aos defeitos | O mesmo | Equilibrado | não medido | 165 | 456 mil triângulos |
+| 29/12/2026 | 2, caça aos defeitos | O mesmo | Cinema | não medido | 174 | 516 mil triângulos |
 
 Etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** quadros por segundo, memória, calor, tempo de carregamento em rede real.

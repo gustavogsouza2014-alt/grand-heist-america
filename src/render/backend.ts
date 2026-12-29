@@ -1,4 +1,5 @@
 import { ACESFilmicToneMapping, AgXToneMapping, CubeCamera, HalfFloatType, LinearFilter, PCFShadowMap, SRGBColorSpace, Vector2, type PerspectiveCamera, type Scene, type Texture, type Vector3 } from 'three';
+import { machine } from '../core/settings';
 
 /** 'webgl' é o padrão. Os outros dois existem para comparar no mesmo aparelho (#gl2 e #webgpu). */
 export type BackendKind = 'webgl' | 'gl2' | 'webgpu';
@@ -17,6 +18,7 @@ export async function createBackend(kind: BackendKind, canvas: HTMLCanvasElement
 async function classic(canvas: HTMLCanvasElement): Promise<Backend> {
   const T = await import('./webgl');
   const r = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); r.outputColorSpace = SRGBColorSpace; r.toneMapping = AgXToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = PCFShadowMap; r.info.autoReset = false;
+  try { const gl = r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); if (x) machine.gpu = String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)); } catch { /* o navegador esconde o nome */ }
   let on = false, chain: ReturnType<typeof T.buildPost> | null = null; const s = new Vector2(), pm = new T.PMREMGenerator(r), snap = { calls: 0, triangles: 0, textures: 0, geometries: 0 };
   const b: Backend = {
     kind: 'webgl', canvas, label: 'WebGL 2', maxAnisotropy: r.capabilities.getMaxAnisotropy(), get exposure() { return r.toneMappingExposure; }, set exposure(v) { r.toneMappingExposure = v; },

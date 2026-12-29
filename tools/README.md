@@ -10,6 +10,7 @@ Nada daqui vai para o jogo. Os originais baixados não ficam no repositório; as
 | `veiculos/calder_norte.py SAIDA.glb` | Modela o sedã (precisa do módulo `bpy`) |
 | `otimizar.mjs` | Reduz e comprime os modelos |
 | `ver.mjs` | Tira fotos da versão construída |
+| `jogador.mjs SAIDA ROTEIRO.mjs` | Joga um roteiro com teclado, mouse ou toque de verdade e fotografa a tela do jogador |
 | `jogar.sh PASTA` | Joga sozinho com teclado e toque, e fotografa |
 
 Python: `bpy`, `numpy`, `pillow`, `scipy` e `fonttools`.

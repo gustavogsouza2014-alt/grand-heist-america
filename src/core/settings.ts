@@ -8,10 +8,13 @@ export const TIERS: Record<Tier, TierSpec> = {
 };
 const KEY = 'carga-config-v1';
 const isTouch = (): boolean => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+/** Nome da placa de vídeo, quando o navegador informa. */
+export const machine = { gpu: '' };
 export function guessTier(): Tier {
+  if (/swiftshader|llvmpipe|software|basic render/i.test(machine.gpu)) return 'essencial';
   const cores = navigator.hardwareConcurrency || 4;
   if (isTouch()) return cores >= 8 ? 'equilibrado' : 'essencial';
-  return cores >= 8 ? 'cinema' : 'equilibrado';
+  return cores >= 8 && !/intel(?!.*arc)|uhd graphics|iris/i.test(machine.gpu) ? 'cinema' : 'equilibrado';
 }
 export function loadSettings(): Settings {
   const base: Settings = { tier: guessTier(), auto: true, look: 1, invertY: false, volume: 0.8, steerHelp: true, reduceMotion: matchMedia('(prefers-reduced-motion: reduce)').matches };

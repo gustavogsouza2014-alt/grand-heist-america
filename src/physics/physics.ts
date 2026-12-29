@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 export type Rapier = typeof RAPIER;
 /** Grupos: quem é (16 bits altos) e com quem colide (16 bits baixos). */
-export const GROUP = { world: 0x0001_ffff, car: 0x0002_ffff, person: 0x0004_0018, light: 0x0008_ffff, heavy: 0x0010_ffff, ray: 0xffff_0001, rayCar: 0xffff_0013 } as const;
+export const GROUP = { world: 0x0001_ffff, car: 0x0002_ffff, person: 0x0004_0018, light: 0x0008_ffff, heavy: 0x0010_ffff, ray: 0xffff_0001, rayCar: 0xffff_0013, camera: 0xffff_0003 } as const;
 export interface BoxCollider { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number; friction?: number }
 
 export class Physics {
