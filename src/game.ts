@@ -1,3 +1,4 @@
+import { fitView, view } from './core/view';
 import { Euler, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { clamp, damp, dampAngle, smooth, wrap } from './core/math';
 import { Loop } from './core/loop';
@@ -60,7 +61,7 @@ export class Game {
   apply(): void {
     const s = this.settings; if (s.auto && !this.lastTier) s.tier = guessTier(); const t = TIERS[s.tier]; this.input.sensitivity = s.look; this.input.invertY = s.invertY; this.input.steerHelp = s.steerHelp; this.camera.reduceMotion = s.reduceMotion; this.audio.setVolume(s.volume); if (this.lastTier !== s.tier) { this.lastTier = s.tier; this.world.apply(t); this.backend.post(t.post); this.ratio = Math.min(devicePixelRatio, t.scale[1], s.auto ? 1.25 : 9); this.resize(); }
   }
-  resize(): void { const w = innerWidth, h = innerHeight; this.backend.size(w, h, this.ratio); this.camera.resize(w, h); }
+  resize(): void { fitView(); const { w, h } = view; this.backend.size(w, h, this.ratio); this.camera.resize(w, h); }
 
   // ---- entrar, sair e carregar
   private local(v: Vector3): Vector3 { return v.clone().applyQuaternion(this.carRot).add(this.carPos).setY(v.y); }
@@ -149,7 +150,7 @@ export class Game {
   /** Volta padrão de 30 s com o carro no automático; no fim mostra um texto para copiar. */
   runBench(): void { this.audio.start(); if (this.mode === 'menu') { this.menu.showTitle(false); this.hud.show(true); } this.restart(); this.resume(); this.input.enabled = false; this.seatNow(); this.pilot.i = 0; this.meter.clear(); this.bench = 31; this.hud.tell('Teste em andamento: 30 segundos. Não toque na tela.', 6); }
   seatNow(): void { this.mode = 'dirigindo'; this.view.seated = true; this.walker.setSolid(false); this.carView.doorOpen = 0; }
-  private benchTick(dt: number, ms: number): void { this.bench -= dt; if (this.bench < 30) this.meter.add(ms, this.loop.cpu, this.backend); if (this.bench > 0) return; this.bench = 0; const t = report(this.meter, this.backend, { tier: this.settings.tier, ratio: this.ratio, w: innerWidth, h: innerHeight }); this.lastReport = t; this.restart(); this.paused = true; this.loop.paused = true; this.input.unlock(); this.audio.hush(true); this.menu.report(t); }
+  private benchTick(dt: number, ms: number): void { this.bench -= dt; if (this.bench < 30) this.meter.add(ms, this.loop.cpu, this.backend); if (this.bench > 0) return; this.bench = 0; const t = report(this.meter, this.backend, { tier: this.settings.tier, ratio: this.ratio, w: view.w, h: view.h }); this.lastReport = t; this.restart(); this.paused = true; this.loop.paused = true; this.input.unlock(); this.audio.hush(true); this.menu.report(t); }
   lastReport = '';
   /** Para os testes: posição de quem está sendo controlado. */
   get where(): { x: number; y: number; z: number; mode: Mode; speed: number } { const p = this.mode === 'dirigindo' ? this.b.p : this.walker.pos; return { x: p.x, y: p.y, z: p.z, mode: this.mode, speed: this.mode === 'dirigindo' ? this.car.speed : this.walker.speed }; }

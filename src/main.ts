@@ -1,7 +1,9 @@
 import { createBackend, kindFromHash } from './render/backend';
 import { loadSettings } from './core/settings';
 import { Game } from './game';
+import { fitView } from './core/view';
 
+fitView(); addEventListener('resize', fitView);
 const host = document.getElementById('ui')!, canvas = document.getElementById('tela') as HTMLCanvasElement;
 if (matchMedia('(pointer: coarse)').matches) host.classList.add('dedos');
 async function start(): Promise<void> {

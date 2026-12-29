@@ -227,6 +227,7 @@ Modo de depuração em `#debug`, porque o artifact não aceita parâmetros no en
 - **Ritmo:** o jogo alcança o relógio até 6 quadros por segundo; abaixo disso desacelera.
 - **Ações com atraso** (carga, som da porta) usam o tempo do jogo: param na pausa e somem ao recomeçar.
 - **Mouse:** se a página não deixar prender o ponteiro, ele gira a câmera solto, e as bordas da tela continuam o giro.
+- **Tela no celular:** se a moldura da página ficar em pé (rotação travada ou aplicativo que não gira), `core/view.ts` gira o jogo inteiro 90° e converte os toques. Não há mais aviso bloqueando a tela.
 - **Ainda simplificado:** a lataria não amassa, a tampa do porta-malas não abre, ninguém se machuca em batidas. Ainda não há pedestres nem trânsito.
 
 `tests/unidade/cenario.test.ts` e `tests/jogo/bugs.spec.ts` guardam um teste para os defeitos achados jogando.

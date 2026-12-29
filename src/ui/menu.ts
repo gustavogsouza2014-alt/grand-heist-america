@@ -6,7 +6,7 @@ export class Menu {
   readonly title: HTMLElement; private readonly loading: HTMLElement; private sheet: HTMLElement | null = null; private stack: (() => void) | null = null;
   constructor(private readonly host: HTMLElement, private readonly s: Settings, private readonly h: MenuHooks) {
     this.title = html(`<div class="tela-menu"><div class="etiqueta"><h1>Grand<br>Heist<br>America</h1><div class="peso"><span>Peso declarado</span><b>0000 kg</b></div></div><div class="menu"><button class="principal" data-a="play">Jogar</button><button data-a="options">Opções</button><button data-a="keys">Controles</button></div><p class="nota">Etapa 2: um quarteirão de Manhattan, Marcus e um carro. Use fones de ouvido.</p></div>`);
-    this.loading = html(`<div class="carregando" role="status"><b>0<small> %</small></b><span>Carregando o quarteirão</span></div>`); host.append(this.title, this.loading, html('<div class="girar"><b>Gire o aparelho</b><span>O jogo é feito para a tela deitada.</span></div>'));
+    this.loading = html(`<div class="carregando" role="status"><b>0<small> %</small></b><span>Carregando o quarteirão</span></div>`); host.append(this.title, this.loading);
     this.title.addEventListener('click', (e) => { const a = (e.target as HTMLElement).closest('button')?.dataset.a; if (!a) return; h.click(); if (a === 'play') h.play(); else if (a === 'options') this.options(null); else this.keys(null); });
   }
   progress(k: number): void { this.loading.firstElementChild!.firstChild!.textContent = String(Math.round(k * 100)); }
