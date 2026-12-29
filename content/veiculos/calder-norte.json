@@ -1,0 +1,14 @@
+{
+  "id": "calder-norte", "name": "Calder Norte",
+  "mass": 1560, "halfExtents": [0.88, 0.42, 2.3], "centerOfMass": [0, -0.32, 0.12],
+  "wheels": { "radius": 0.335, "track": 0.79, "front": 1.42, "rear": -1.4 },
+  "suspension": { "rest": 0.32, "travel": 0.2, "stiffness": 34, "compression": 3.4, "relaxation": 4.6 },
+  "engine": { "idleRpm": 780, "maxRpm": 6200, "peakTorque": 330, "drivetrainInertia": 1.12 },
+  "gears": [3.6, 2.15, 1.48, 1.12, 0.88], "reverse": 3.4, "finalDrive": 3.5, "efficiency": 0.88,
+  "brakeForce": 15500, "handbrakeForce": 6200, "brakeBias": 0.64,
+  "steer": { "max": 0.62, "speedFalloff": 0.052, "rate": 2.6, "return": 4.2 },
+  "grip": { "front": 1.0, "rear": 1.03, "handbrakeRear": 0.5, "side": 1.0 },
+  "rollArm": 0.45, "pitchArm": 0.2,
+  "dragArea": 0.68, "rollingResistance": 0.014,
+  "loadBay": [0, 0.28, -1.55], "maxLoad": 520
+}

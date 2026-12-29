@@ -61,7 +61,7 @@ Marcos próprios para se orientar sem mapa: **Torre Halewarden** (lâmina escura
 - Dirigindo: baixa, próxima, abre de 55 a 68° conforme a velocidade.
 - Cenas: lente longa, câmera parada, cortes por intenção. Tremor só com causa física.
 - Conversas tensas são enquadradas por algo: vidro, grade, porta.
-- No celular na vertical, o jogo pede para girar o aparelho.
+- No celular na vertical, o jogo aparece deitado; basta virar o aparelho.
 
 ## Luz, clima e efeitos
 
