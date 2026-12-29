@@ -140,8 +140,21 @@ Uma etapa só termina quando:
 | 29/12/2026 | 2, caça aos defeitos | O mesmo | Equilibrado | não medido | 165 | 456 mil triângulos |
 | 29/12/2026 | 2, caça aos defeitos | O mesmo | Cinema | não medido | 174 | 516 mil triângulos |
 | 29/12/2026 | 2, aprovada | **iPhone, iOS 18.7, aplicativo do Claude** | Cinema | **30,0 / 34,0 ms** | 175 | 503 mil triângulos; teste de 30 s |
+| 29/12/2026 | 3, Manhattan | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 146 | 245 a 247 mil triângulos, a 1% do limite |
+| 29/12/2026 | 3, Manhattan | O mesmo | Equilibrado | não medido | 193 | 488 mil triângulos |
+| 29/12/2026 | 3, Manhattan | O mesmo | Cinema | não medido | 207 | 510 mil triângulos |
 
 No ambiente do Claude, etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** memória, calor, tempo de carregamento em rede real.
+
+### Etapa 3, região 1: Manhattan
+
+Os números da tabela são os máximos da mesma volta de carro da etapa 2. Em 12 pontos espalhados pela ilha, os máximos foram menores: 122, 161 e 178 chamadas (Essencial, Equilibrado e Cinema).
+
+- **Carregamento:** em um passeio automático de carro pela ilha, só no processador deste ambiente, o trabalho por quadro teve mediana de 0,9 ms, 99% abaixo de 6,5 ms e pior caso de 14,6 ms. Medido antes dos últimos cortes do nível Essencial.
+- **Colisões:** volta na ilha a 60 km/h sem bater em nada e sem falta de chão. Dez batidas a 110 km/h em grades, pontes, prédios e quinas: nada foi atravessado.
+- **Não medidos:** quadros por segundo, memória e calor em aparelho real. O Cinema ficou 18% acima da etapa 2 em chamadas (207 contra 175), por isso o teste no iPhone precisa ser refeito.
+- O "Teste de desempenho" do menu agora dura 60 s e atravessa bairros, para medir também o carregamento.
+- O Essencial está no limite de triângulos: as próximas regiões não podem somar nada a ele sem cortar antes.
 
 ### Primeiro teste em aparelho real
 

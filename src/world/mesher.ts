@@ -3,15 +3,23 @@ export type RGB = readonly [number, number, number];
 type V3 = readonly [number, number, number];
 /** Junta milhares de faces em uma malha só: menos chamadas de desenho. */
 export class Mesher {
-  private p: number[] = []; private n: number[] = []; private u: number[] = []; private c: number[] = []; private ix: number[] = []; count = 0;
-  constructor(private readonly alpha = false) {}
+  private cap = 256; private icap = 512; private p = new Float32Array(768); private n = new Int8Array(768); private u = new Float32Array(512); private c: Uint8Array; private ix = new Uint32Array(512); private tris = 0; count = 0; private readonly cs: number;
+  constructor(private readonly alpha = false) { this.cs = alpha ? 4 : 3; this.c = new Uint8Array(256 * this.cs); }
+  /** Garante espaço para mais `v` pontos e `i` índices. Escreve direto no formato final: montar a malha vira só uma cópia. */
+  private room(v: number, i: number): void {
+    if (this.count + v > this.cap) { while (this.count + v > this.cap) this.cap *= 2; const g = <T extends Float32Array | Int8Array | Uint8Array>(o: T, n: T): T => { n.set(o as never); return n; }; this.p = g(this.p, new Float32Array(this.cap * 3)); this.n = g(this.n, new Int8Array(this.cap * 3)); this.u = g(this.u, new Float32Array(this.cap * 2)); this.c = g(this.c, new Uint8Array(this.cap * this.cs)); }
+    if (this.tris + i > this.icap) { while (this.tris + i > this.icap) this.icap *= 2; const n = new Uint32Array(this.icap); n.set(this.ix); this.ix = n; }
+  }
+  private vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, col: RGB, al: number): void {
+    const k = this.count++, a = k * 3, c = k * this.cs, q = (t: number): number => (t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255)); this.p[a] = x; this.p[a + 1] = y; this.p[a + 2] = z; this.n[a] = Math.round(nx * 127); this.n[a + 1] = Math.round(ny * 127); this.n[a + 2] = Math.round(nz * 127); this.u[k * 2] = u; this.u[k * 2 + 1] = v; this.c[c] = q(col[0]); this.c[c + 1] = q(col[1]); this.c[c + 2] = q(col[2]); if (this.alpha) this.c[c + 3] = q(al);
+  }
+  private tri(a: number, b: number, c: number): void { this.ix[this.tris++] = a; this.ix[this.tris++] = b; this.ix[this.tris++] = c; }
   /** a, b, c, d em sentido anti-horário visto de fora. Cores: uma ou uma por canto. */
   quad(a: V3, b: V3, c: V3, d: V3, uv: readonly number[], col: RGB | readonly RGB[], al: readonly number[] = [1, 1, 1, 1]): void {
-    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
-    let nx = e1[1]! * e2[2]! - e1[2]! * e2[1]!, ny = e1[2]! * e2[0]! - e1[0]! * e2[2]!, nz = e1[0]! * e2[1]! - e1[1]! * e2[0]!; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const many = Array.isArray(col[0]), k = this.count, vs = [a, b, c, d];
-    for (let i = 0; i < 4; i++) { this.p.push(...vs[i]!); this.n.push(nx, ny, nz); this.u.push(uv[i * 2]!, uv[i * 2 + 1]!); const q = (many ? (col as readonly RGB[])[i]! : col) as RGB; this.c.push(q[0], q[1], q[2]); if (this.alpha) this.c.push(al[i]!); }
-    this.ix.push(k, k + 1, k + 2, k, k + 2, k + 3); this.count += 4;
+    const ax = b[0] - a[0], ay = b[1] - a[1], az = b[2] - a[2], bx = d[0] - a[0], by = d[1] - a[1], bz = d[2] - a[2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; this.room(4, 6);
+    const many = Array.isArray(col[0]), k = this.count; for (let i = 0; i < 4; i++) { const v = i === 0 ? a : i === 1 ? b : i === 2 ? c : d; this.vert(v[0], v[1], v[2], nx, ny, nz, uv[i * 2]!, uv[i * 2 + 1]!, many ? (col as readonly RGB[])[i]! : (col as RGB), al[i]!); }
+    this.tri(k, k + 1, k + 2); this.tri(k, k + 2, k + 3);
   }
   /** Caixa girada em torno de y, com base em (x, y, z). */
   box(x: number, y: number, z: number, w: number, h: number, d: number, col: RGB, yaw = 0, tile = 1, bottom = false): void {
@@ -25,18 +33,14 @@ export class Mesher {
   tube(a: V3, b: V3, r0: number, r1: number, col: RGB, n = 6): void {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(d[0]!, d[1]!, d[2]!) || 1, t = d.map((v) => v / l) as [number, number, number];
     const up: V3 = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let ux = t[1] * up[2] - t[2] * up[1], uy = t[2] * up[0] - t[0] * up[2], uz = t[0] * up[1] - t[1] * up[0]; const m = Math.hypot(ux, uy, uz); ux /= m; uy /= m; uz /= m;
-    const vx = t[1] * uz - t[2] * uy, vy = t[2] * ux - t[0] * uz, vz = t[0] * uy - t[1] * ux, k = this.count;
+    const vx = t[1] * uz - t[2] * uy, vy = t[2] * ux - t[0] * uz, vz = t[0] * uy - t[1] * ux, k = this.count; this.room((n + 1) * 2, n * 6);
     for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2, c = Math.cos(g), s = Math.sin(g), x = ux * c + vx * s, y = uy * c + vy * s, z = uz * c + vz * s;
-      for (const [q, r, v] of [[a, r0, 0], [b, r1, 1]] as const) { this.p.push(q[0] + x * r, q[1] + y * r, q[2] + z * r); this.n.push(x, y, z); this.u.push(i / n, v * l); this.c.push(...col); if (this.alpha) this.c.push(1); }
-      if (i < n) { const j = k + i * 2; this.ix.push(j, j + 2, j + 1, j + 2, j + 3, j + 1); } }
-    this.count += (n + 1) * 2;
+      for (const [q, r, v] of [[a, r0, 0], [b, r1, 1]] as const) this.vert(q[0] + x * r, q[1] + y * r, q[2] + z * r, x, y, z, i / n, v * l, col, 1);
+      if (i < n) { const j = k + i * 2; this.tri(j, j + 2, j + 1); this.tri(j + 2, j + 3, j + 1); } }
   }
   /** Tampa redonda, vista de cima ou, com `under`, de baixo. */
-  disc(x: number, y: number, z: number, r: number, col: RGB, n = 10, under = false): void { const up = under ? -1 : 1, k = this.count; this.p.push(x, y, z); this.n.push(0, up, 0); this.u.push(0.5, 0.5); this.c.push(...col); if (this.alpha) this.c.push(1); for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2; this.p.push(x + Math.cos(g) * r, y, z + Math.sin(g) * r); this.n.push(0, up, 0); this.u.push(0.5 + Math.cos(g) / 2, 0.5 + Math.sin(g) / 2); this.c.push(...col); if (this.alpha) this.c.push(1); if (i < n) this.ix.push(k, k + (under ? 1 : 2) + i, k + (under ? 2 : 1) + i); } this.count += n + 2; }
+  disc(x: number, y: number, z: number, r: number, col: RGB, n = 10, under = false): void { const up = under ? -1 : 1, k = this.count; this.room(n + 2, n * 3); this.vert(x, y, z, 0, up, 0, 0.5, 0.5, col, 1); for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2; this.vert(x + Math.cos(g) * r, y, z + Math.sin(g) * r, 0, up, 0, 0.5 + Math.cos(g) / 2, 0.5 + Math.sin(g) / 2, col, 1); if (i < n) this.tri(k, k + (under ? 1 : 2) + i, k + (under ? 2 : 1) + i); } }
   geometry(): BufferGeometry {
-    const g = new BufferGeometry(), f = (a: number[], size: number) => new BufferAttribute(new Float32Array(a), size);
-    g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', new BufferAttribute(Int8Array.from(this.n, (v) => Math.round(v * 127)), 3, true)); g.setAttribute('uv', f(this.u, 2));
-    g.setAttribute('color', new BufferAttribute(Uint8Array.from(this.c, (v) => Math.round(Math.min(1, Math.max(0, v)) * 255)), this.alpha ? 4 : 3, true));
-    g.setIndex(new BufferAttribute(this.count > 65535 ? new Uint32Array(this.ix) : new Uint16Array(this.ix), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    const g = new BufferGeometry(), v = this.count, ix = this.ix.subarray(0, this.tris); g.setAttribute('position', new BufferAttribute(this.p.slice(0, v * 3), 3)); g.setAttribute('normal', new BufferAttribute(this.n.slice(0, v * 3), 3, true)); g.setAttribute('uv', new BufferAttribute(this.u.slice(0, v * 2), 2)); g.setAttribute('color', new BufferAttribute(this.c.slice(0, v * this.cs), this.cs, true)); g.setIndex(new BufferAttribute(v > 65535 ? ix.slice() : new Uint16Array(ix), 1)); g.computeBoundingSphere(); return g;
   }
 }

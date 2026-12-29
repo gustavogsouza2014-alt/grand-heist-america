@@ -2,9 +2,9 @@
 
 Jogo 3D de mundo aberto em terceira pessoa para navegador: um thriller de crime original, ambientado em Nova York, no porto de Nova Jersey e no interior.
 
-**Situação:** etapa 2 concluída, um quarteirão de Manhattan jogável com Marcus e um carro.
+**Situação:** etapa 3 em andamento. Manhattan inteira pode ser percorrida a pé ou de carro, com minimapa, mapa grande e rotas. Faltam Brooklyn, Queens, o porto e o interior.
 
-![Marcus na calçada](docs/imagens/etapa-2-a-pe.jpg)
+![Avenida de Manhattan](docs/imagens/etapa-3-manhattan-rua.jpg)
 
 ## Rodar no computador
 

@@ -1,0 +1,49 @@
+import { toView, view } from '../core/view';
+import { blocks, places, placeName, pondOf, SHORE, X, Z, type Place } from '../world/city';
+import { metres, type Nav } from '../world/nav';
+import type { Point } from '../world/route';
+
+type Ctx = CanvasRenderingContext2D;
+const INK = { water: '#16262d', road: '#4a4f52', block: '#24282b', lot: '#343a3d', park: '#2c3a28', square: '#3b3a35', route: '#e8a24a', bone: '#ede8dc', rust: '#a6452e', petrol: '#2f5d5a' };
+export interface Marker { x: number; z: number; yaw: number }
+/** Desenha a cidade em metros; quem chama já posicionou a folha. `r` limita o que entra na conta. */
+export function drawCity(c: Ctx, cx: number, cz: number, r: number, lots: boolean): void {
+  c.fillStyle = INK.water; c.fillRect(cx - r, cz - r, r * 2, r * 2); c.fillStyle = INK.block; c.fillRect(SHORE.x0, SHORE.z0, SHORE.x1 - SHORE.x0, SHORE.z1 - SHORE.z0); c.fillStyle = INK.road; c.fillRect(SHORE.x0 + 10, SHORE.z0 + 10, SHORE.x1 - SHORE.x0 - 20, SHORE.z1 - SHORE.z0 - 20); c.fillRect(SHORE.x1, -228, 400, 14); c.fillRect(SHORE.x1, 315, 400, 14); c.fillStyle = INK.rust; for (const z of [-228, 315]) c.fillRect(SHORE.x1 - 2, z, 4, 14);
+  for (const b of blocks) { if (b.x1 < cx - r || b.x0 > cx + r || b.z1 < cz - r || b.z0 > cz + r) continue; c.fillStyle = b.kind === 'parque' ? INK.park : b.kind === 'predios' ? INK.block : INK.square; c.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0); if (b.kind === 'parque') { const p = pondOf(b); c.fillStyle = INK.water; c.beginPath(); c.ellipse(p.x, p.z, p.rx, p.rz, 0, 0, 7); c.fill(); }
+    if (lots || b.kind === 'torre') for (const l of b.lots) { c.fillStyle = b.kind === 'torre' ? INK.petrol : INK.lot; c.fillRect(l.x[0]! + 0.4, l.z[0]! + 0.4, l.x[1]! - l.x[0]! - 0.8, l.z[1]! - l.z[0]! - 0.8); } }
+}
+export function drawRoute(c: Ctx, l: Point[], w: number): void { if (l.length < 2) return; c.strokeStyle = INK.route; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
+const at = (c: Ctx, m: Marker, k: number, f: () => void): void => { c.save(); c.translate(m.x, m.z); c.rotate(-m.yaw); c.scale(k, k); f(); c.restore(); };
+export function drawPlayer(c: Ctx, m: Marker, k: number): void { at(c, m, k, () => { c.fillStyle = INK.bone; c.beginPath(); c.moveTo(0, 4.6); c.lineTo(3, -3.2); c.lineTo(0, -1.6); c.lineTo(-3, -3.2); c.fill(); }); }
+export function drawCar(c: Ctx, m: Marker, k: number): void { at(c, m, k, () => { c.fillStyle = INK.route; c.fillRect(-1.5, -3, 3, 6); }); }
+export function drawGoal(c: Ctx, x: number, z: number, k: number, turn: number): void { c.save(); c.translate(x, z); c.rotate(turn); c.scale(k, k); c.fillStyle = INK.route; c.strokeStyle = '#1b1e21'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(-3.4, -5); c.lineTo(-3.4, -10.5); c.lineTo(3.4, -10.5); c.lineTo(3.4, -5); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+
+/** Mapa grande: arrastar, aproximar, tocar para marcar o destino. */
+export class BigMap {
+  readonly el: HTMLElement; private readonly cv: HTMLCanvasElement; private readonly c: Ctx; private readonly info: HTMLElement; private readonly clearBtn: HTMLButtonElement; private x = 0; private z = 0; private k = 0.5; private readonly touch = new Map<number, [number, number]>(); private moved = 0; private span = 0; private me: Marker = { x: 0, z: 0, yaw: 0 }; private car: Marker | null = null;
+  constructor(private readonly nav: Nav, private readonly close: () => void, private readonly click: () => void) {
+    this.el = document.createElement('div'); this.el.className = 'folha mapa-grande'; this.el.setAttribute('role', 'dialog'); this.el.setAttribute('aria-label', 'Mapa'); this.el.innerHTML = `<canvas aria-label="Mapa da cidade. Toque numa rua para marcar o destino."></canvas><aside><h2>Mapa</h2><p class="destino" role="status"></p><div class="menu">${places.map((p, i) => `<button data-p="${i}"><span>${p.name}<small>${p.note}</small></span></button>`).join('')}</div></aside><div class="mapa-botoes"><button data-a="close" aria-label="Fechar o mapa">Fechar</button><button data-a="in" aria-label="Aproximar">+</button><button data-a="out" aria-label="Afastar">−</button><button data-a="me">Onde estou</button><button data-a="clear">Limpar rota</button></div>`;
+    this.cv = this.el.querySelector('canvas')!; this.c = this.cv.getContext('2d')!; this.info = this.el.querySelector('.destino')!; this.clearBtn = this.el.querySelector('[data-a=clear]')!;
+    this.el.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest('button'); if (!b) return; this.click(); const a = b.dataset.a; if (b.dataset.p) this.pick(places[Number(b.dataset.p)]!); else if (a === 'close') this.close(); else if (a === 'in') this.zoom(1.5); else if (a === 'out') this.zoom(1 / 1.5); else if (a === 'me') { this.x = this.me.x; this.z = this.me.z; this.draw(); } else if (a === 'clear') { this.nav.clear(); this.draw(); } });
+    this.cv.addEventListener('pointerdown', (e) => { try { this.cv.setPointerCapture(e.pointerId); } catch { /* já solto */ } if (!this.touch.size) this.moved = 0; this.touch.set(e.pointerId, toView(e.clientX, e.clientY)); this.span = this.gap(); });
+    this.cv.addEventListener('pointermove', (e) => { const p = this.touch.get(e.pointerId); if (!p) return; const q = toView(e.clientX, e.clientY), n = this.touch.size, dx = (q[0] - p[0]) / n, dy = (q[1] - p[1]) / n; this.moved += Math.abs(dx) + Math.abs(dy); this.x -= dx / this.k; this.z -= dy / this.k; this.touch.set(e.pointerId, q); if (n > 1) { const g = this.gap(); if (this.span > 10) this.k *= g / this.span; this.span = g; this.moved = 99; } this.draw(); });
+    const up = (e: PointerEvent, tap: boolean): void => { const p = this.touch.get(e.pointerId); if (!p) return; this.touch.delete(e.pointerId); if (tap && !this.touch.size && this.moved < 9) { const x = this.x + (p[0] - this.mid()) / this.k, z = this.z + (p[1] - view.h / 2) / this.k; const near = places.find((q) => Math.hypot(q.x - x, q.z - z) * this.k < 20); if (near) this.pick(near); else this.mark(x, z, placeName(x, z)); this.click(); } }; this.cv.addEventListener('pointerup', (e) => up(e, true)); this.cv.addEventListener('pointercancel', (e) => up(e, false));
+    this.cv.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+  }
+  private gap(): number { const l = [...this.touch.values()]; return l.length > 1 ? Math.hypot(l[0]![0] - l[1]![0], l[0]![1] - l[1]![1]) : 0; }
+  private zoom(f: number): void { this.k *= f; this.draw(); }
+  private pick(p: Place): void { this.mark(p.x, p.z, p.name); this.x = (p.x + this.me.x) / 2; this.z = (p.z + this.me.z) / 2; const d = Math.max(Math.abs(p.x - this.me.x) / (view.w - this.side() - 170), Math.abs(p.z - this.me.z) / view.h); this.k = Math.min(1.6, 0.72 / Math.max(d, 0.1)); this.draw(); }
+  private mark(x: number, z: number, name: string): void { const c = Math.min(SHORE.x1 - 12, Math.max(SHORE.x0 + 12, x)), d = Math.min(SHORE.z1 - 12, Math.max(SHORE.z0 + 12, z)); this.nav.set(c, d, name, [this.me.x, this.me.z]); this.draw(); }
+  private side(): number { return Math.min(250, view.w * 0.36); }
+  private mid(): number { return this.side() + (view.w - this.side() - 110) / 2; }
+  open(me: Marker, car: Marker | null): void { this.me = me; this.car = car; this.x = me.x; this.z = me.z; this.k = Math.max(0.42, view.h / 620); this.draw(); }
+  draw(): void {
+    const c = this.c, d = Math.min(2, devicePixelRatio || 1), W = view.w, H = view.h; if (this.cv.width !== Math.round(W * d) || this.cv.height !== Math.round(H * d)) { this.cv.width = Math.round(W * d); this.cv.height = Math.round(H * d); } this.k = Math.min(3.2, Math.max(H / 1900, this.k)); this.x = Math.min(SHORE.x1, Math.max(SHORE.x0, this.x)); this.z = Math.min(SHORE.z1, Math.max(SHORE.z0, this.z)); const k = this.k, m = this.mid();
+    c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = INK.water; c.fillRect(0, 0, W, H); c.translate(m, H / 2); c.scale(k, k); c.translate(-this.x, -this.z); drawCity(c, this.x, this.z, Math.max(W, H) / k, k > 0.7); drawRoute(c, this.nav.route, Math.max(4, 5 / k)); if (this.car) drawCar(c, this.car, 1.6 / k); if (this.nav.goal) drawGoal(c, this.nav.goal.x, this.nav.goal.z, 2 / k, 0); drawPlayer(c, this.me, 2.4 / k);
+    // letras sempre do mesmo tamanho na tela
+    c.setTransform(d, 0, 0, d, 0, 0); const sx = (x: number): number => m + (x - this.x) * k, sz = (z: number): number => H / 2 + (z - this.z) * k; c.textAlign = 'center'; c.textBaseline = 'middle'; const label = (t: string, x: number, y: number, size: number, col: string, box = false): void => { c.font = `600 ${size}px "Barlow Condensed", sans-serif`; if (box) { const w = c.measureText(t).width + 10; c.fillStyle = 'rgba(27,30,33,.82)'; c.fillRect(x - w / 2, y - size / 2 - 2, w, size + 5); } c.fillStyle = col; c.fillText(t, x, y + 1); };
+    if (k > 0.85) { for (const r of X) { const x = sx(r.c); if (x < this.side() || x > W) continue; c.save(); c.translate(x, H / 2); c.rotate(-Math.PI / 2); label(r.name, 0, 0, 16, '#cfcabf'); c.restore(); } for (const r of Z) { const y = sz(r.c); if (y > 0 && y < H) label(r.name, m, y, 16, '#cfcabf'); } }
+    for (const p of places) { const x = sx(p.x), y = sz(p.z); if (x < this.side() - 60 || x > W + 60) continue; c.fillStyle = p.name.startsWith('Torre') ? INK.petrol : INK.bone; c.fillRect(x - 5, y - 5, 10, 10); if (k > 0.3) label(p.name, x, y - 16, 16, INK.bone, true); } label('RIO OESTE', sx(SHORE.x0 - 70), H / 2, 18, '#5d7d88'); label('RIO LESTE', sx(SHORE.x1 + 70), H / 2, 18, '#5d7d88'); label('N', W - 22, H - 24, 24, INK.bone, true);
+    const g = this.nav.goal; this.info.textContent = g ? `${g.name}: ${metres(this.nav.left)}` : 'Toque no mapa ou escolha um lugar.'; this.clearBtn.hidden = !g;
+  }
+}

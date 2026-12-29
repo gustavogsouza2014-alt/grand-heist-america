@@ -1,10 +1,10 @@
 export type Tier = 'essencial' | 'equilibrado' | 'cinema';
 export interface Settings { tier: Tier; auto: boolean; look: number; invertY: boolean; volume: number; steerHelp: boolean; reduceMotion: boolean }
-export interface TierSpec { fps: number; scale: [number, number]; shadow: number; lamps: number; post: boolean; anisotropy: number; detailShadows: boolean; probe: number; fine: number; carNear: number }
+export interface TierSpec { fps: number; scale: [number, number]; shadow: number; lamps: number; post: boolean; anisotropy: number; detailShadows: boolean; probe: number; fine: number; carNear: number; /** Raio, em metros, do detalhe completo dos prédios. */ detail: number; trees: number; /** Até onde os prédios existem, em metros. */ far: number }
 export const TIERS: Record<Tier, TierSpec> = {
-  essencial: { fps: 30, scale: [0.6, 1.0], shadow: 2048, lamps: 2, post: false, anisotropy: 2, detailShadows: false, probe: 64, fine: 26, carNear: 12 },
-  equilibrado: { fps: 45, scale: [0.75, 1.35], shadow: 2048, lamps: 3, post: true, anisotropy: 4, detailShadows: true, probe: 128, fine: 80, carNear: 24 },
-  cinema: { fps: 60, scale: [1, 2], shadow: 4096, lamps: 4, post: true, anisotropy: 8, detailShadows: true, probe: 256, fine: 200, carNear: 45 },
+  essencial: { fps: 30, scale: [0.6, 1.0], shadow: 2048, lamps: 2, post: false, anisotropy: 2, detailShadows: false, probe: 64, fine: 3.5, carNear: 12, detail: 22, trees: 20, far: 320 },
+  equilibrado: { fps: 45, scale: [0.75, 1.35], shadow: 2048, lamps: 3, post: true, anisotropy: 4, detailShadows: true, probe: 128, fine: 34, carNear: 24, detail: 80, trees: 45, far: 430 },
+  cinema: { fps: 60, scale: [1, 2], shadow: 4096, lamps: 4, post: true, anisotropy: 8, detailShadows: true, probe: 256, fine: 48, carNear: 45, detail: 100, trees: 70, far: 430 },
 };
 const KEY = 'carga-config-v1';
 const isTouch = (): boolean => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;

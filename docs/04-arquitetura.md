@@ -135,15 +135,18 @@ A física começa na linha principal. Só vai para um worker se passar do limite
 
 ## Mundo por partes
 
-- Blocos de **128 × 128 m**, gerados por `tools/` a partir de dados e de uma semente fixa. O mapa é sempre o mesmo.
-- Cada bloco tem três versões: **perto** (completa), **meio** (simplificada, sem física) e **longe** (silhueta).
-- Relevo da área rural gerado com FastNoise Lite, em `tools/` (etapa 3).
-- Prioridade pela direção e velocidade do jogador. A 200 km/h, um bloco é cruzado em 2,3 s; portanto deve ficar pronto em até 1,5 s.
-- Montagem em fatias de até 2 ms por quadro para não travar.
-- Descarregar só além de uma margem, evitando carregar e descarregar em vaivém.
-- Se faltar um bloco à frente, a colisão simples do chão, sempre carregada, impede quedas.
-- Pontes, túnel e rodovias escondem a troca entre regiões.
-- Peças repetidas são desenhadas em grupo. Arquivos são reunidos em pacotes por região para respeitar os lotes de envio.
+Como está feito desde a região 1 da etapa 3 (Manhattan). As próximas regiões usam a mesma base.
+
+- **O mapa são regras, não arquivos.** `src/world/city.ts` guarda ruas, quadras, lugares e uma semente fixa; o prédio é montado no próprio aparelho. O mapa é sempre o mesmo e quase não aumenta o download. (O plano era gerar os blocos em `tools/`.)
+- **Setores de longe** (18 em Manhattan): forma dos prédios, janelas, ruas e calçadas. Existem até 430 m (320 m no Essencial) e somem 90 m depois disso.
+- **Quadras de perto:** fachada com relevo, vitrines, escadas, meio-fio. O alcance muda com o nível: 22 m no Essencial, 80 no Equilibrado, 100 no Cinema.
+- **Colisão por quadra:** entra a 90 m do jogador e sai a 120 m. A borda da ilha é permanente. O chão em volta do carro do jogador também fica carregado, mesmo com o jogador longe.
+- **Montagem em fatias** com meta de 2,5 ms por quadro, da peça mais próxima para a mais distante, olhando 2,2 s à frente na direção do movimento. Uma fatia isolada pode passar da meta; os números estão no documento 05.
+- **Móveis de rua e carros parados são reaproveitados:** os que ficam para trás reaparecem adiante. Nada surge em cima do carro do jogador.
+- Quem cai na água volta para a rua mais próxima.
+- Peças repetidas são desenhadas em grupo, inclusive as quatro rodas do carro.
+- **Rotas:** `src/world/route.ts` acha o caminho pelas ruas; `nav.ts` recalcula quando o jogador sai dele. Minimapa e mapa grande (`src/ui/map.ts`) desenham os mesmos dados da cidade, por isso nunca discordam do mundo.
+- **Ainda por fazer:** relevo da área rural com FastNoise Lite; pontes, túnel e rodovias escondendo a troca entre regiões.
 
 ## Veículos
 

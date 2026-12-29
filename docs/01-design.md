@@ -56,6 +56,8 @@ O jogador pede a troca e ouve o rádio ou telefone do parceiro. A câmera encont
 
 ## O mundo
 
+> **Construído até aqui:** Manhattan, uma ilha de cerca de **0,7 × 1,7 km**, com 10 avenidas, 16 ruas e três bairros: Alto Norte (tijolo baixo), Centro e Distrito Financeiro (torres). As duas pontes existem, mas estão fechadas por obras até a região do outro lado ficar pronta. O túnel chega com o porto.
+
 Mapa condensado de cerca de **3,6 × 2,6 km**, ou uns dois minutos de carro de ponta a ponta. A geografia é própria: respeita a ideia de cada lugar, sem copiar o traçado real.
 
 ```
