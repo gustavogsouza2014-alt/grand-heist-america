@@ -16,7 +16,7 @@ As etapas são as do [PASSO-A-PASSO](../PASSO-A-PASSO.md). Atualize esta tabela 
 
 | Etapa | Entrega | Situação |
 |---|---|---|
-| 1 | Documentos | Escritos, aguardando aprovação |
+| 1 | Documentos | Concluída e aprovada em 29/12/2026 |
 | 2 | Primeiro quarteirão | Não iniciada |
 | 3 | Mundo | Não iniciada |
 | 4 | Veículos | Não iniciada |
