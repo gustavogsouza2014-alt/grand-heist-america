@@ -4,7 +4,7 @@ import type { Mesher, RGB } from './mesher';
 
 export interface StreetMeshes { asphalt: Mesher; walk: Mesher; liso: (x: number, z: number) => Mesher; marks: Mesher; shade: Mesher; glow: Mesher; light: Mesher }
 export interface Spot { x: number; y: number; z: number; yaw: number }
-export interface StreetInfo { lamps: Spot[]; steam: Spot[]; signals: { x: number; y: number; z: number; yaw: number; axis: 'x' | 'z' }[]; props: Record<'hidrante' | 'lixeira' | 'caixa_eletrica' | 'papelao', Spot[]>; solids: { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number }[]; posts: { x: number; z: number; r: number; h: number }[]; trees: Spot[] }
+export interface StreetInfo { lamps: Spot[]; steam: Spot[]; signals: { x: number; y: number; z: number; yaw: number; axis: 'x' | 'z' }[]; props: Record<'hidrante' | 'lixeira' | 'caixa_eletrica' | 'papelao' | 'cone', Spot[]>; solids: { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number }[]; posts: { x: number; z: number; r: number; h: number }[]; trees: Spot[] }
 
 /** Células do conjunto de marcas: u0, v0, u1, v1. */
 const cell = (x: number, y: number, w: number, h: number): number[] => [x / 1024, 1 - (y + h) / 1024, (x + w) / 1024, 1 - y / 1024];
@@ -14,7 +14,7 @@ const W1: RGB = [1, 1, 1], STEEL: RGB = [0.075, 0.08, 0.082];
 
 export function buildStreet(m: StreetMeshes): StreetInfo {
   const r = new Random(layout.seed + 99), { west, east, north, south } = layout.roads, B = layout.block, sw = layout.sidewalk, cb = layout.curb, F = 268;
-  const info: StreetInfo = { lamps: [], steam: [], signals: [], props: { hidrante: [], lixeira: [], caixa_eletrica: [], papelao: [] }, solids: [], posts: [], trees: [] };
+  const info: StreetInfo = { lamps: [], steam: [], signals: [], props: { hidrante: [], lixeira: [], caixa_eletrica: [], papelao: [], cone: [] }, solids: [], posts: [], trees: [] };
   // asfalto em faixas, para a sujeira variar
   const tile = 4.2, floor = (x0: number, x1: number, z0: number, z1: number): void => { const nx = Math.max(1, Math.round((x1 - x0) / 6)), nz = Math.max(1, Math.round((z1 - z0) / 6)); const sh = (x: number, z: number): RGB => { const v = 0.74 + 0.2 * Math.sin(x * 0.37 + z * 0.11) * Math.sin(z * 0.23 - x * 0.07); return [v, v, v * 1.01]; };
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + ((x1 - x0) * i) / nx, b = x0 + ((x1 - x0) * (i + 1)) / nx, c = z0 + ((z1 - z0) * j) / nz, d = z0 + ((z1 - z0) * (j + 1)) / nz; m.asphalt.quad([a, 0, d], [b, 0, d], [b, 0, c], [a, 0, c], [a / tile, -d / tile, b / tile, -d / tile, b / tile, -c / tile, a / tile, -c / tile], [sh(a, d), sh(b, d), sh(b, c), sh(a, c)]); } };
@@ -53,7 +53,9 @@ export function buildStreet(m: StreetMeshes): StreetInfo {
     const l = m.liso(x, z), H0 = cb, top = 7.6; l.tube([x, H0, z], [x, H0 + 0.7, z], 0.17, 0.13, STEEL, 8); l.tube([x, H0 + 0.7, z], [x, top, z], 0.085, 0.06, STEEL, 8);
     let p: [number, number, number] = [x, top, z]; for (let i = 1; i <= 5; i++) { const t = i / 5, q: [number, number, number] = [x + nx * 2.3 * t, top + 0.75 * Math.sin((t * Math.PI) / 2), z + nz * 2.3 * t]; l.tube(p, q, 0.05, 0.045, STEEL, 6); p = q; }
     const yaw = Math.atan2(nx, nz); l.box(p[0] + nx * 0.28, p[1] - 0.08, p[2] + nz * 0.28, 0.3, 0.14, 0.72, STEEL, yaw); m.light.box(p[0] + nx * 0.3, p[1] - 0.115, p[2] + nz * 0.3, 0.22, 0.035, 0.52, [1, 0.70, 0.36], yaw, 1, true);
-    const lx = p[0] + nx * 0.3, lz = p[2] + nz * 0.3; info.lamps.push({ x: lx, y: p[1] - 0.2, z: lz, yaw }); info.posts.push({ x, z, r: 0.16, h: 6 }); const g = 5.4; m.glow.quad([lx - g, 0.045, lz + g], [lx + g, 0.045, lz + g], [lx + g, 0.045, lz - g], [lx - g, 0.045, lz - g], uvq(MARK.glow), [1, 1, 1]); m.glow.quad([lx - g, cb + 0.03, lz + g], [lx + g, cb + 0.03, lz + g], [lx + g, cb + 0.03, lz - g], [lx - g, cb + 0.03, lz - g], uvq(MARK.glow), [1, 1, 1]);
+    const lx = p[0] + nx * 0.3, lz = p[2] + nz * 0.3; info.lamps.push({ x: lx, y: p[1] - 0.2, z: lz, yaw }); info.posts.push({ x, z, r: 0.16, h: 6 }); const g = 5.4; // a mancha de luz é cortada no meio-fio: uma parte rente à rua, outra rente à calçada, para não cobrir pneus nem pés
+    const pool = (from: number, to: number, y: number): void => { const c = MARK.glow, X = (n: number): number => (nx ? lx + nx * n : 0), Z = (n: number): number => (nz ? lz + nz * n : 0), x0 = nx ? Math.min(X(from), X(to)) : lx - g, x1 = nx ? Math.max(X(from), X(to)) : lx + g, z0 = nz ? Math.min(Z(from), Z(to)) : lz - g, z1 = nz ? Math.max(Z(from), Z(to)) : lz + g, u = (v: number): number => c[0]! + ((c[2]! - c[0]!) * (v - lx + g)) / (2 * g), w = (v: number): number => c[1]! + ((c[3]! - c[1]!) * (lz + g - v)) / (2 * g); m.glow.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [u(x0), w(z1), u(x1), w(z1), u(x1), w(z0), u(x0), w(z0)], [1, 1, 1]); };
+    const kerb = -(2.3 + 0.3 - 0.65); pool(kerb, g, 0.018); pool(-g, kerb, cb + 0.016);
   };
   for (const z of [-78, -38, -15, 11, 36, 76]) lamp(west[1] + 0.65, z, -1, 0); for (const z of [-74, -27, -2, 24, 72]) lamp(west[0] - 0.65, z, 1, 0); for (const z of [-34, -6, 22, 44]) lamp(east[0] - 0.65, z, 1, 0); for (const z of [-42, -18, 8, 34]) lamp(east[1] + 0.65, z, -1, 0); for (const x of [-20, 4, 26]) { lamp(x, north[1] + 0.65, 0, -1); lamp(x - 8, south[0] - 0.65, 0, 1); }
   // semáforos e placas de rua
@@ -68,10 +70,10 @@ export function buildStreet(m: StreetMeshes): StreetInfo {
   const P = info.props, put = (k: keyof typeof P, x: number, z: number, yaw = r.range(0, 6.28), y = cb): void => { P[k].push({ x, y, z, yaw }); };
   put('hidrante', -33.6, -9.6, -1.57); put('hidrante', 33.6, 16, 1.57); put('hidrante', -51.4, 31, 1.57); put('hidrante', 6, 49.6, 0); put('hidrante', 20, -49.6, 3.14);
   for (const [x, z] of [[-33.7, -44], [-33.7, 6.6], [-33.6, 43.6], [33.6, -43], [33.6, 43], [-51.4, -20], [-51.3, 42], [-28.6, 9.1], [-26.9, 9], [-22, 12.2], [46.6, 26], [-12, 49.6]] as const) put('lixeira', x, z); for (const [x, z, a] of [[-33.5, 24.4, -1.57], [33.5, -16, 1.57], [-51.4, -40, 1.57], [-24, 8.3, 0]] as const) put('caixa_eletrica', x, z, a); for (const [x, z] of [[-31.0, 25.2], [-30.8, 24.6], [-25.2, 9.0], [-19.6, 12.1], [-19.0, 11.7], [31, 12], [-54.2, 14.5]] as const) put('papelao', x, z);
-  for (const k of ['hidrante', 'lixeira', 'caixa_eletrica'] as const) for (const q of P[k]) info.posts.push({ x: q.x, z: q.z, r: k === 'caixa_eletrica' ? 0.42 : 0.28, h: k === 'caixa_eletrica' ? 1.3 : 0.9 });
+  for (const k of ['hidrante', 'caixa_eletrica'] as const) for (const q of P[k]) info.posts.push({ x: q.x, z: q.z, r: k === 'caixa_eletrica' ? 0.42 : 0.28, h: k === 'caixa_eletrica' ? 1.3 : 0.9 });
   // caçamba do beco, cones, barreiras de obra
   const dump = m.liso(-14, 10); const G: RGB = [0.10, 0.17, 0.15]; dump.box(-13.5, cb + 0.12, 8.95, 2.6, 1.15, 1.35, G); dump.box(-13.5, cb + 1.27, 8.95, 2.66, 0.07, 1.42, [0.05, 0.06, 0.06]); info.solids.push({ x: -13.5, y: 0.8, z: 8.95, hx: 1.3, hy: 0.7, hz: 0.7 });
-  const cone = (x: number, z: number, y = 0): void => { const l = m.liso(x, z), o: RGB = [0.72, 0.20, 0.035]; l.box(x, y, z, 0.38, 0.03, 0.38, [0.05, 0.05, 0.05]); l.tube([x, y + 0.03, z], [x, y + 0.34, z], 0.14, 0.085, o, 10); l.tube([x, y + 0.34, z], [x, y + 0.48, z], 0.085, 0.063, [0.75, 0.75, 0.7], 10); l.tube([x, y + 0.48, z], [x, y + 0.7, z], 0.063, 0.025, o, 10); };
+  const cone = (x: number, z: number): void => put('cone', x, z, r.range(0, 6.28), 0);
   const barrier = (x: number, z: number, along: 'x' | 'z', half: number, inward: number): void => {
     const l = m.liso(x, z), c: RGB = [0.46, 0.45, 0.42], n2 = Math.ceil((half * 2) / 3); for (let i = 0; i < n2; i++) { const o = -half + (i + 0.5) * ((half * 2) / n2), w = (half * 2) / n2 - 0.08, X = along === 'x' ? x + o : x, Z = along === 'x' ? z : z + o; l.box(X, 0, Z, along === 'x' ? w : 0.6, 0.3, along === 'x' ? 0.6 : w, c); l.box(X, 0.3, Z, along === 'x' ? w : 0.28, 0.55, along === 'x' ? 0.28 : w, c); }
     const yaw = along === 'x' ? (inward > 0 ? 0 : Math.PI) : inward > 0 ? Math.PI / 2 : -Math.PI / 2, bx2 = x + Math.sin(yaw) * 1.1, bz2 = z + Math.cos(yaw) * 1.1; for (const [y, mk, w, h] of [[1.0, MARK.closed, 1.9, 0.62], [0.55, MARK.stripes, 2.4, 0.24]] as const) { const k = Math.cos(yaw), s = Math.sin(yaw); m.marks.quad([bx2 - (w / 2) * k, y, bz2 + (w / 2) * s], [bx2 + (w / 2) * k, y, bz2 - (w / 2) * s], [bx2 + (w / 2) * k, y + h, bz2 - (w / 2) * s], [bx2 - (w / 2) * k, y + h, bz2 + (w / 2) * s], uvq(mk), W1); }
@@ -80,6 +82,10 @@ export function buildStreet(m: StreetMeshes): StreetInfo {
     info.solids.push({ x, y: 1.5, z, hx: along === 'x' ? half : 0.35, hy: 1.5, hz: along === 'x' ? 0.35 : half });
   };
   const L = layout.limits; for (const xx of [west, east]) { const c = (xx[0] + xx[1]) / 2, h = (xx[1] - xx[0]) / 2 + sw; barrier(c, L.z[0], 'x', h, 1); barrier(c, L.z[1], 'x', h, -1); } for (const zz of [north, south]) { const c = (zz[0] + zz[1]) / 2, h = (zz[1] - zz[0]) / 2 + sw; barrier(L.x[0], c, 'z', h, 1); barrier(L.x[1], c, 'z', h, -1); }
+  // tapumes: fecham o vão entre o último prédio e a barreira, para ninguém sair do bairro
+  const hoard = (x: number, z: number, along: 'x' | 'z', half: number): void => { const l = m.liso(x, z), H1 = 2.6, n2 = Math.max(1, Math.round((half * 2) / 1.25)), w = (half * 2) / n2; for (let i = 0; i < n2; i++) { const o = -half + (i + 0.5) * w, t = 0.9 + r.range(0, 0.2), c: RGB = [0.075 * t, 0.115 * t, 0.105 * t]; l.box(along === 'x' ? x + o : x, 0, along === 'x' ? z : z + o, along === 'x' ? w - 0.015 : 0.05, H1, along === 'x' ? 0.05 : w - 0.015, c); } l.box(x, H1, z, along === 'x' ? half * 2 : 0.12, 0.07, along === 'x' ? 0.12 : half * 2, [0.2, 0.17, 0.12]); info.solids.push({ x, y: 1.5, z, hx: along === 'x' ? half + 0.05 : 0.08, hy: 1.5, hz: along === 'x' ? 0.08 : half + 0.05 }); };
+  for (const x of [west[0] - sw, west[1] + sw, east[0] - sw, east[1] + sw]) for (const s of [-1, 1]) { const a = 88, b = Math.abs(L.z[1]); hoard(x, (s * (a + b)) / 2, 'z', (b - a) / 2); }
+  for (const z of [north[0] - sw, north[1] + sw, south[0] - sw, south[1] + sw]) for (const [a, b] of [[L.x[0], -79], [74, L.x[1]]] as const) hoard((a + b) / 2, z, 'x', (b - a) / 2);
   // chaminé de vapor laranja e branca sobre a rua
   { const x = -39.4, z = -40, l = m.liso(x, z); for (let i = 0; i < 6; i++) l.tube([x, i * 0.42, z], [x, (i + 1) * 0.42, z], 0.3, 0.3, i % 2 ? [0.72, 0.71, 0.66] : [0.70, 0.22, 0.05], 14); l.box(x, 0, z, 1.0, 0.08, 1.0, [0.12, 0.12, 0.12]); info.posts.push({ x, z, r: 0.4, h: 2.5 }); info.steam.push({ x, y: 2.5, z, yaw: 0 }); for (const [a, b] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9]] as const) cone(x + a, z + b); info.steam.push({ x: -42.4, y: 0.05, z: 55.8, yaw: 0 }, { x: 40, y: 0.05, z: -14, yaw: 0 }); }
   // andaime sobre a calçada em frente à obra
@@ -88,6 +94,9 @@ export function buildStreet(m: StreetMeshes): StreetInfo {
   for (const [x, z] of [[-33.4, -33], [-33.4, -19], [-33.4, 0], [-51.7, -32], [-51.7, -8], [-51.7, 19], [33.4, -36], [33.4, -10], [33.4, 28], [46.8, -30], [46.8, 2], [-14, -49.7], [16, 49.7]] as const) { info.trees.push({ x, y: cb, z, yaw: r.range(0, 6) }); info.posts.push({ x, z, r: 0.17, h: 4 }); m.liso(x, z).box(x, cb - 0.02, z, 1.3, 0.03, 1.3, [0.075, 0.06, 0.045]); }
   return info;
 }
+
+/** Cone de obra, com a base na origem. */
+export function buildCone(l: Mesher): void { const o: RGB = [0.72, 0.20, 0.035]; l.box(0, 0, 0, 0.38, 0.03, 0.38, [0.05, 0.05, 0.05]); l.tube([0, 0.03, 0], [0, 0.34, 0], 0.14, 0.085, o, 10); l.tube([0, 0.34, 0], [0, 0.48, 0], 0.085, 0.063, [0.75, 0.75, 0.7], 10); l.tube([0, 0.48, 0], [0, 0.7, 0], 0.063, 0.025, o, 10); }
 
 /** Árvore de inverno: galhos nus, uma forma repetida com giro e tamanho diferentes. */
 export function buildTree(t: Mesher): void {

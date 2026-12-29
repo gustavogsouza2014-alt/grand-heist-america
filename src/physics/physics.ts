@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 export type Rapier = typeof RAPIER;
 /** Grupos: quem é (16 bits altos) e com quem colide (16 bits baixos). */
-export const GROUP = { world: 0x0001_ffff, car: 0x0002_ffff, person: 0x0004_0003, ray: 0xffff_0001, rayCar: 0xffff_0003 } as const;
+export const GROUP = { world: 0x0001_ffff, car: 0x0002_ffff, person: 0x0004_0018, light: 0x0008_ffff, heavy: 0x0010_ffff, ray: 0xffff_0001, rayCar: 0xffff_0013 } as const;
 export interface BoxCollider { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number; friction?: number }
 
 export class Physics {
@@ -15,6 +15,12 @@ export class Physics {
   }
   post(x: number, y: number, z: number, r: number, h: number): RAPIER.Collider { return this.world.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z).setCollisionGroups(GROUP.world)); }
   step(): void { this.world.step(this.events); }
+  /** Altura do piso sob um círculo pequeno, procurando de `top` para baixo. Nulo se não houver chão até `reach`. */
+  groundAt(x: number, z: number, top: number, reach: number, r = 0.13, ignore?: RAPIER.RigidBody): number | null {
+    let best: number | null = null;
+    for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]] as const) { const h = this.world.castRay(new RAPIER.Ray({ x: x + a, y: top, z: z + b }, { x: 0, y: -1, z: 0 }), reach, true, undefined, GROUP.ray, undefined, ignore); if (h && h.timeOfImpact > 0) best = Math.max(best ?? -1e9, top - h.timeOfImpact); }
+    return best;
+  }
   /** Distância livre de uma esfera entre dois pontos (0 a 1). Usada pela câmera. */
   sweep(from: { x: number; y: number; z: number }, to: { x: number; y: number; z: number }, radius: number, groups: number = GROUP.ray, ignore?: RAPIER.RigidBody): number {
     const hit = this.world.castShape(from, { x: 0, y: 0, z: 0, w: 1 }, { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z }, new RAPIER.Ball(radius), 0, 1, true, undefined, groups, undefined, ignore);

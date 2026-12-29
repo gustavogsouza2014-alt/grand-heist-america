@@ -133,5 +133,8 @@ Uma etapa só termina quando:
 | 29/12/2026 | 2 | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 119 | 245 mil triângulos, a 2% do limite |
 | 29/12/2026 | 2 | O mesmo | Equilibrado | não medido | 164 | 457 mil triângulos |
 | 29/12/2026 | 2 | O mesmo | Cinema | não medido | 172 | 514 mil triângulos |
+| 29/12/2026 | 2, correção | O mesmo | Essencial | não medido | 120 | 246 mil triângulos |
+| 29/12/2026 | 2, correção | O mesmo | Equilibrado | não medido | 166 | 458 mil triângulos |
+| 29/12/2026 | 2, correção | O mesmo | Cinema | não medido | 175 | 517 mil triângulos |
 
 Etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** quadros por segundo, memória, calor, tempo de carregamento em rede real.

@@ -174,3 +174,11 @@ Modo de depuração em `#debug`, porque o artifact não aceita parâmetros no en
 - Um ramo por etapa, com testes passando antes de juntar à `main`.
 - A `main` sempre abre e roda.
 - Nenhuma chave ou senha no repositório nem no jogo.
+
+## Física do quarteirão (etapa 2, revisão)
+
+- **Marcus:** o tronco usa o controlador do Rapier só na horizontal; os pés seguem a altura medida do piso. Usar o controlador também na vertical fazia ele afundar no asfalto e travar.
+- **Ajustes de osso por cima da animação** são desfeitos antes do quadro seguinte. O mixer do Three.js não regrava um osso cujo valor não mudou, e os ajustes se somavam: foi isso que dobrou a coluna. `tests/jogo/corpo.spec.ts` protege contra a volta do defeito.
+- **Objetos soltos** (lixeira 17 kg, caixa 3 kg, cone 3,2 kg) e **carros estacionados** (1.480 kg, freio de mão puxado) são corpos dinâmicos. Hidrantes, postes, árvores e caixas elétricas são fixos.
+- **Carro do jogador:** aderência perto de 0,9 g, inclina em curva e em freada, 0 a 100 km/h em 7,1 s e 100 a 0 em 32 m, vazio.
+- **Ainda simplificado:** a lataria não amassa, ninguém se machuca em batidas e a perna de Marcus encosta na porta aberta ao sair.

@@ -7,26 +7,44 @@ export const WALK = 1.55, RUN = 4.7, CROUCH = 1.0, RADIUS = 0.27, HEIGHT = 1.85;
 /** Velocidade natural de cada passada (m/s), medida na origem para o pé não escorregar. */
 const NATURAL = { andar: 1.133, trotar: 6.31, agachado_andar: 0.756 };
 
-/** Corpo de Marcus na física: cápsula que sobe meio-fio e desliza em paredes. */
+/** Degrau que ele sobe sem parar (m) e massa (kg). */
+const STEP_UP = 0.34, MASS = 84;
+
+/**
+ * Corpo de Marcus na física. O movimento é separado em dois: o tronco (cápsula acima do degrau) decide
+ * paredes e carros; os pés seguem a altura medida do piso, e ele cai com a gravidade quando falta chão.
+ */
 export class Walker {
-  readonly body: RAPIERNS.RigidBody; readonly collider: RAPIERNS.Collider; private readonly ctl: RAPIERNS.KinematicCharacterController;
+  readonly body: RAPIERNS.RigidBody; readonly collider: RAPIERNS.Collider; private readonly ctl: RAPIERNS.KinematicCharacterController; private readonly trunk: RAPIERNS.Collider; private readonly shape: RAPIERNS.Capsule;
   readonly pos = new Vector3(); readonly prev = new Vector3(); yaw = 0; prevYaw = 0; speed = 0; grounded = true; crouch = false; private vy = 0; private readonly vel = new Vector3(); enabled = true; turn = 0;
+  private readonly mid = STEP_UP + (HEIGHT - STEP_UP) / 2;
   constructor(private readonly physics: Physics, at: number[], yaw: number) {
-    this.body = physics.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at[0]!, at[1]! + HEIGHT / 2, at[2]!)); this.collider = physics.world.createCollider(RAPIER.ColliderDesc.capsule(HEIGHT / 2 - RADIUS, RADIUS).setCollisionGroups(GROUP.person), this.body);
-    this.ctl = physics.world.createCharacterController(0.015); this.ctl.enableAutostep(0.32, 0.12, false); this.ctl.enableSnapToGround(0.3); this.ctl.setMaxSlopeClimbAngle(0.85); this.ctl.setApplyImpulsesToDynamicBodies(false); this.pos.fromArray(at); this.prev.copy(this.pos); this.yaw = this.prevYaw = yaw;
+    const w = physics.world, half = (HEIGHT - STEP_UP) / 2 - RADIUS; this.shape = new RAPIER.Capsule(half, RADIUS); this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(at[0]!, at[1]! + HEIGHT / 2, at[2]!));
+    // corpo inteiro: só empurra objetos soltos; tronco: só consulta, para não atravessar nada
+    this.collider = w.createCollider(RAPIER.ColliderDesc.capsule(HEIGHT / 2 - RADIUS, RADIUS).setFriction(0.3).setCollisionGroups(GROUP.person), this.body); this.trunk = w.createCollider(RAPIER.ColliderDesc.capsule(half, RADIUS).setTranslation(0, STEP_UP / 2, 0).setSensor(true).setCollisionGroups(0x0004_0000), this.body);
+    this.ctl = w.createCharacterController(0.02); this.ctl.setApplyImpulsesToDynamicBodies(true); this.ctl.setCharacterMass(MASS); this.pos.fromArray(at); this.prev.copy(this.pos); this.yaw = this.prevYaw = yaw;
   }
   /** wish: direção desejada no mundo, com tamanho de 0 a 1. */
   step(wish: { x: number; z: number }, run: boolean, dt: number): void {
-    this.prev.copy(this.pos); this.prevYaw = this.yaw; if (!this.enabled) return; const m = Math.min(1, Math.hypot(wish.x, wish.z)), top = this.crouch ? CROUCH : run && m > 0.5 ? RUN : WALK * (0.35 + 0.65 * m);
-    // peso: leva um instante para partir, parar e virar
-    const tx = m > 0.08 ? (wish.x / Math.max(m, 0.001)) * top : 0, tz = m > 0.08 ? (wish.z / Math.max(m, 0.001)) * top : 0, rate = m > 0.08 ? (run ? 4.2 : 6.5) : 8.5; this.vel.x = damp(this.vel.x, tx, rate, dt); this.vel.z = damp(this.vel.z, tz, rate, dt);
-    if (m > 0.08) { const y = Math.atan2(wish.x, wish.z); this.turn = damp(this.turn, clamp(wrap(y - this.yaw) * 2, -1, 1), 7, dt); this.yaw = dampAngle(this.yaw, y, run ? 8 : 9.5, dt); } else this.turn = damp(this.turn, 0, 7, dt);
-    this.vy = this.grounded ? -1.2 : this.vy - 9.81 * dt; this.ctl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vy * dt, z: this.vel.z * dt }, undefined, GROUP.person); const d = this.ctl.computedMovement(); this.grounded = this.ctl.computedGrounded();
-    this.pos.x += d.x; this.pos.y += d.y; this.pos.z += d.z; if (this.pos.y < -3) this.pos.y = 0.2; this.speed = damp(this.speed, Math.hypot(d.x, d.z) / dt, 14, dt); if (Math.hypot(d.x, d.z) / dt < Math.hypot(this.vel.x, this.vel.z) * 0.35) { this.vel.x *= 0.8; this.vel.z *= 0.8; } this.sync();
+    this.prev.copy(this.pos); this.prevYaw = this.yaw; if (!this.enabled) return; const m = Math.min(1, Math.hypot(wish.x, wish.z)), go = m > 0.08, y = go ? Math.atan2(wish.x, wish.z) : this.yaw, off = wrap(y - this.yaw);
+    // ninguém anda de costas para onde olha: enquanto o corpo vira, o passo encurta
+    const top = (this.crouch ? CROUCH : run && m > 0.5 ? RUN : WALK * (0.35 + 0.65 * m)) * (0.12 + 0.88 * Math.max(0, Math.cos(off)) ** 1.5), rate = go ? (run ? 4.2 : 6.5) : 8.5, tx = go ? (wish.x / m) * top : 0, tz = go ? (wish.z / m) * top : 0; this.vel.x = damp(this.vel.x, tx, rate, dt); this.vel.z = damp(this.vel.z, tz, rate, dt);
+    this.turn = damp(this.turn, go ? clamp(off * 2, -1, 1) : 0, 7, dt); if (go) this.yaw = dampAngle(this.yaw, y, run ? 8 : 9.5, dt);
+    this.ctl.computeColliderMovement(this.trunk, { x: this.vel.x * dt, y: 0, z: this.vel.z * dt }, undefined, 0xffff_0013); const d = this.ctl.computedMovement(), out = this.escape(); this.pos.x += d.x + out.x; this.pos.z += d.z + out.z; this.floor(dt);
+    const real = Math.hypot(d.x, d.z) / dt; this.speed = damp(this.speed, real, 14, dt); if (real < Math.hypot(this.vel.x, this.vel.z) * 0.35) { this.vel.x *= 0.8; this.vel.z *= 0.8; } this.sync();
+  }
+  /** Pés no piso: sobe e desce degraus depressa, mas sem salto; sem chão por perto, cai. */
+  private floor(dt: number): void {
+    const g = this.physics.groundAt(this.pos.x, this.pos.z, this.pos.y + STEP_UP + 0.05, 3); if (g !== null && g > this.pos.y - (this.grounded ? STEP_UP : 0.02)) { this.grounded = true; this.vy = 0; const dy = g - this.pos.y; this.pos.y += clamp(dy, -1.9 * dt, 1.9 * dt); return; }
+    this.grounded = false; this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (g !== null && this.pos.y <= g) { this.pos.y = g; this.grounded = true; this.vy = 0; } if (this.pos.y < -3) { this.pos.y = 0.2; this.vy = 0; }
+  }
+  /** Se algo foi empurrado para cima dele, afasta-se devagar em vez de ficar preso dentro. */
+  private escape(): { x: number; z: number } {
+    const at = { x: this.pos.x, y: this.pos.y + this.mid, z: this.pos.z }, rot = { x: 0, y: 0, z: 0, w: 1 }, o = { x: 0, z: 0 }; this.physics.world.intersectionsWithShape(at, rot, this.shape, (c) => { const k = c.contactShape(this.shape, at, rot, 0); if (k && k.distance < 0) { const l = Math.hypot(k.normal1.x, k.normal1.z); if (l > 0.2) { const p = Math.min(0.06, -k.distance + 0.005) / l; o.x += k.normal1.x * p; o.z += k.normal1.z * p; } } return true; }, undefined, 0xffff_0013); return o;
   }
   sync(): void { this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + HEIGHT / 2, z: this.pos.z }); }
   teleport(p: Vector3, yaw: number): void { this.pos.copy(p); this.prev.copy(p); this.yaw = this.prevYaw = yaw; this.vel.set(0, 0, 0); this.speed = 0; this.vy = 0; this.body.setTranslation({ x: p.x, y: p.y + HEIGHT / 2, z: p.z }, true); this.sync(); }
-  setSolid(v: boolean): void { this.collider.setEnabled(v); this.enabled = v; void this.physics; }
+  setSolid(v: boolean): void { this.collider.setEnabled(v); this.enabled = v; }
 }
 
 type Clip = 'parado' | 'andar' | 'trotar' | 'agachado' | 'agachado_andar' | 'dirigir' | 'interagir' | 'sentar';
@@ -49,15 +67,23 @@ export class MarcusView {
     const foot = (1 - this.seat) * (1 - one), up = w.crouch ? 0 : 1; set('parado', foot * (1 - moving) * up); set('andar', foot * moving * (1 - run) * up); set('trotar', foot * moving * run * up); set('agachado', foot * (1 - moving) * (1 - up)); set('agachado_andar', foot * moving * (1 - up)); this.get('dirigir').setEffectiveWeight(this.seat);
     // passadas em fase: andar e correr se misturam sem o pé escorregar
     const len = (c: 'andar' | 'trotar' | 'agachado_andar'): number => NATURAL[c] * this.get(c).getClip().duration, stride = w.crouch ? len('agachado_andar') : len('andar') + (len('trotar') - len('andar')) * run, before = this.phase; this.phase = (this.phase + (sp / stride) * dt) % 1; for (const c of ['andar', 'trotar', 'agachado_andar'] as const) { const a = this.get(c); a.timeScale = 0; a.time = this.phase * a.getClip().duration; }
-    if (moving > 0.4 && !this.seated && (Math.floor(before * 2) !== Math.floor(this.phase * 2))) this.onStep?.(run > 0.5); this.mixer.update(dt);
+    if (moving > 0.4 && !this.seated && (Math.floor(before * 2) !== Math.floor(this.phase * 2))) this.onStep?.(run > 0.5); this.unpose(); this.mixer.update(dt);
     // inclina o corpo na curva e olha para onde a câmera aponta
     this.lean = damp(this.lean, w.turn * run * 0.12, 6, dt); this.root.children[0]!.rotation.z = -this.lean; const g = gaze ?? { yaw: 0, pitch: 0 }; this.look.yaw = damp(this.look.yaw, clamp(g.yaw, -1.05, 1.05), 4.5, dt); this.look.pitch = damp(this.look.pitch, clamp(g.pitch, -0.35, 0.3), 4.5, dt);
-    // coluna mais ereta ao andar; a cabeça compensa e segue olhando para a frente
-    const up2 = moving * up * foot * (1 - run * 0.4) * 0.1; for (const b of ['spine001', 'spine002']) this.twist(b, 0, -up2); this.twist('neck', 0, up2);
+    // coluna mais ereta que nas animações de origem; o pescoço compensa e ele segue olhando para a frente
+    const w1 = (c: Clip): number => this.get(c).getEffectiveWeight(), back = w1('andar') * 0.05 + w1('trotar') * 0.13 + (w1('agachado') + w1('agachado_andar')) * 0.2; for (const b of ['spine001', 'spine002', 'spine003']) this.twist(b, 0, -back); this.twist('neck', 0, back * 1.5); this.twist('head', 0, back * 1.2);
     this.twist('neck', this.look.yaw * 0.38, this.look.pitch * 0.3); this.twist('head', this.look.yaw * 0.5, this.look.pitch * 0.6); if (this.seat > 0.01) this.sit();
   }
+  /**
+   * Devolve os ossos ajustados à pose pura da animação. O mixer só regrava um osso quando o valor animado muda;
+   * sem isto, o ajuste do quadro anterior ficaria no osso e se somaria ao novo, enrolando a coluna.
+   */
+  private readonly pure = new Map<Bone, Quaternion>();
+  /** Corta qualquer gesto em andamento (recomeço). */
+  settle(): void { if (this.oneShot) { this.oneShot.setEffectiveWeight(0); this.oneShot = null; } }
+  private unpose(): void { this.pure.forEach((q, b) => b.quaternion.copy(q)); this.pure.clear(); }
   /** Gira um osso no espaço do personagem, por cima da animação. */
-  private twist(name: string, yaw: number, pitch: number, roll = 0): void { const b = this.bones.get(name); if (!b?.parent) return; const pq = b.parent.getWorldQuaternion(new Quaternion()), rq = this.root.getWorldQuaternion(new Quaternion()), local = pq.clone().invert().multiply(rq); this.q.setFromAxisAngle(this.e.set(0, 1, 0), yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), roll)); b.quaternion.premultiply(local.clone().multiply(this.q).multiply(local.invert())); b.updateMatrixWorld(true); }
+  private twist(name: string, yaw: number, pitch: number, roll = 0): void { const b = this.bones.get(name); if (!b?.parent) return; if (!this.pure.has(b)) this.pure.set(b, b.quaternion.clone()); const pq = b.parent.getWorldQuaternion(new Quaternion()), rq = this.root.getWorldQuaternion(new Quaternion()), local = pq.clone().invert().multiply(rq); this.q.setFromAxisAngle(this.e.set(0, 1, 0), yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), roll)); b.quaternion.premultiply(local.clone().multiply(this.q).multiply(local.invert())); b.updateMatrixWorld(true); }
   /** Ajusta a pose ao banco baixo do sedã: pernas estendidas, mãos acompanham o volante. */
   private sit(): void { const k = this.seat; for (const s of ['L', 'R']) { const f = (n: string): string => this.bones.has(`${n}.${s}`) ? `${n}.${s}` : `${n}${s}`; this.twist(f('thigh'), 0, -0.2 * k); this.twist(f('shin'), 0, -0.52 * k); const d = (s === 'L' ? 1 : -1) * this.steer * k; this.twist(f('upper_arm'), 0, -d * 0.34 + 0.05 * k); } this.twist('head', 0, 0.1 * k); }
   /** Mede onde fica o quadril na pose de dirigir, para encaixar no banco. */

@@ -8,13 +8,14 @@ import { Random } from '../core/random';
 import { buildFar, buildLot, type Bucket, type Sink } from './buildings';
 import { layout, lotHeight } from './layout';
 import { Mesher, type RGB } from './mesher';
-import { buildStreet, buildTree, type Spot, type StreetInfo } from './street';
+import { Props } from './props';
+import { buildCone, buildStreet, buildTree, type Spot, type StreetInfo } from './street';
 
 const UP = new Vector3(0, 1, 0);
 const matrix = (s: Spot, k = 1): Matrix4 => new Matrix4().compose(new Vector3(s.x, s.y, s.z), new Quaternion().setFromAxisAngle(UP, s.yaw), new Vector3(k, k, k));
 
 export class World {
-  readonly scene = new Scene(); readonly sun = new DirectionalLight('#ffb873', 7.5); readonly sunDir = new Vector3(); info!: StreetInfo;
+  readonly scene = new Scene(); readonly sun = new DirectionalLight('#ffb873', 7.5); readonly sunDir = new Vector3(); info!: StreetInfo; props!: Props;
   private readonly detail: Mesh[] = []; private readonly fine: Mesh[] = []; private fineRange = 90; private readonly lamps: PointLight[] = []; private readonly probes: { at: Vector3; tex: Texture }[] = []; private readonly dome = new Group(); private steam!: Points; private signals!: InstancedMesh; private phase = -1; private time = 0;
   constructor() { const a = (layout.sun.azimuth * Math.PI) / 180, e = (layout.sun.elevation * Math.PI) / 180; this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); this.scene.fog = new FogExp2('#77809a', 0.0042); }
 
@@ -42,7 +43,8 @@ export class World {
     ground(glow, new MeshBasicMaterial({ map: mar, vertexColors: true, color: new Color(0.42, 0.40, 0.38), blending: AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 3).receiveShadow = false;
     // colisões do chão e do mobiliário
     physics.box({ x: 0, y: -0.5, z: 0, hx: 300, hy: 0.5, hz: 300, friction: 1 }); for (const s of this.info.solids) physics.box(s); for (const p of this.info.posts) physics.post(p.x, 0, p.z, p.r, p.h);
-    await Promise.all((['hidrante', 'lixeira', 'caixa_eletrica', 'papelao'] as const).map((n) => this.scatter(as, n, this.info.props[n], { hidrante: 0.78, lixeira: 0.84, caixa_eletrica: 1.35, papelao: 0.42 }[n])));
+    this.props = new Props(physics); { const t = new Mesher(); buildCone(t); const s = this.info.props.cone, i = new InstancedMesh(t.geometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.66 }), s.length); i.castShadow = i.receiveShadow = true; i.name = 'cone'; this.detail.push(i); this.scene.add(i); this.props.add('cone', i, s, { x: 0.38, y: 0.7, z: 0.38 }, 1); }
+    await Promise.all((['hidrante', 'lixeira', 'caixa_eletrica', 'papelao'] as const).map((n) => this.scatter(as, n, this.info.props[n], { hidrante: 0.78, lixeira: 0.84, caixa_eletrica: 1.35, papelao: 0.42 }[n]))); this.props.draw(true);
     this.trees(); this.buildSignals(); this.buildSteam(); this.sky(ceu); this.lights();
   }
   private skyline(k: Sink): void {
@@ -53,7 +55,7 @@ export class World {
   }
   private async scatter(as: Assets, name: string, spots: Spot[], height: number): Promise<void> {
     if (!spots.length) return; const { scene } = await as.model(name); scene.updateMatrixWorld(true); const m = first(scene); if (!m) return; const g = m.geometry.clone().applyMatrix4(m.matrixWorld) as BufferGeometry; g.computeBoundingBox(); const b = g.boundingBox!, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
-    const i = new InstancedMesh(g, m.material, spots.length); spots.forEach((s, n) => i.setMatrixAt(n, matrix(s, k))); i.castShadow = i.receiveShadow = true; i.computeBoundingSphere(); i.name = name; this.detail.push(i); this.scene.add(i);
+    const i = new InstancedMesh(g, m.material, spots.length); if (name === 'lixeira' || name === 'papelao') this.props.add(name, i, spots, { x: (b.max.x - b.min.x) * k, y: height, z: (b.max.z - b.min.z) * k }, k); spots.forEach((s, n) => i.setMatrixAt(n, matrix(s, k))); i.castShadow = i.receiveShadow = true; i.computeBoundingSphere(); i.name = name; this.detail.push(i); this.scene.add(i);
   }
   private trees(): void { const t = new Mesher(); buildTree(t); const i = new InstancedMesh(t.geometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), this.info.trees.length); const r = new Random(5); this.info.trees.forEach((s, n) => i.setMatrixAt(n, matrix(s, r.range(0.8, 1.08)))); i.computeBoundingSphere(); i.name = 'arvores'; this.detail.push(i); this.scene.add(i); }
   private buildSignals(): void { const s = this.info.signals, i = new InstancedMesh(new PlaneGeometry(0.2, 0.2), new MeshBasicMaterial({ map: roundTexture(), transparent: true, depthWrite: false }), s.length * 3); s.forEach((p, n) => { for (let k = 0; k < 3; k++) i.setMatrixAt(n * 3 + k, matrix({ x: p.x, y: p.y - k * 0.33, z: p.z, yaw: p.yaw })); }); i.frustumCulled = false; this.signals = i; this.scene.add(i); this.paintSignals(0); }

@@ -11,10 +11,12 @@ export interface VehicleSpec {
   brakeForce: number; handbrakeForce: number; brakeBias: number;
   steer: { max: number; speedFalloff: number; rate: number; return: number };
   grip: { front: number; rear: number; handbrakeRear: number; side: number };
-  dragArea: number; rollingResistance: number; loadBay: number[]; maxLoad: number;
+  rollArm: number; pitchArm: number; dragArea: number; rollingResistance: number; loadBay: number[]; maxLoad: number;
 }
 export interface DriveInput { throttle: number; brake: number; steer: number; handbrake: boolean }
 export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+/** Sem motorista: freio de estacionamento puxado. */
+export const PARKED_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, handbrake: true };
 
 /** Curva de torque: cheia no meio, caindo perto do limite. */
 export function torqueAt(spec: VehicleSpec, rpm: number): number {
@@ -27,6 +29,7 @@ export class Vehicle {
   readonly body: RAPIERNS.RigidBody; readonly controller: RAPIERNS.DynamicRayCastVehicleController; readonly collider: RAPIERNS.Collider;
   gear = 1; rpm: number; steer = 0; speed = 0; load = 0; slip = 0; throttle = 0; braking = false; airborne = false; impact = 0;
   readonly spin = [0, 0, 0, 0]; readonly travel = [0, 0, 0, 0];
+  private latG = 0; private lonG = 0; private readonly was = { x: 0, z: 0 };
   private shift = 0; private prev = { x: 0, y: 0, z: 0 };
 
   constructor(readonly spec: VehicleSpec, physics: Physics, at: number[], yaw: number) {
@@ -87,13 +90,16 @@ export class Vehicle {
     const slide = Math.abs(side) / Math.max(4, av); this.slip = grounded ? clamp((slide - 0.12) * 3.2 + (brake > 0.85 && av > 6 ? 0.35 : 0) + (hand && av > 4 ? 0.4 : 0) + (drive > 0.9 && av < 5 && this.gear === 1 ? 0.12 : 0), 0, 1) : 0; this.airborne = grounded === 0;
     // resistência do ar e do piso
     const sp = Math.hypot(lv.x, lv.y, lv.z); if (sp > 0.1) { const f = -(0.6 * s.dragArea * sp * sp + (grounded ? s.rollingResistance * this.mass * 9.81 : 0)) * dt / sp; this.body.applyImpulse({ x: lv.x * f, y: 0, z: lv.z * f }, true); }
+    // transferência de peso: a força dos pneus age no chão, abaixo do centro de massa, e a carroceria inclina
+    if (grounded > 1) { const f = forward(rot), a = { x: (lv.x - this.was.x) / dt, z: (lv.z - this.was.z) / dt }, sx = f.z, sz = -f.x, lat = clamp(a.x * sx + a.z * sz, -12, 12), lon = clamp(a.x * f.x + a.z * f.z, -12, 12); this.latG += (lat - this.latG) * Math.min(1, dt * 9); this.lonG += (lon - this.lonG) * Math.min(1, dt * 9); const r = this.latG * this.mass * s.rollArm * dt, p = -this.lonG * this.mass * s.pitchArm * dt; this.body.applyTorqueImpulse({ x: f.x * r + sx * p, y: 0, z: f.z * r + sz * p }, true); } this.was.x = lv.x; this.was.z = lv.z;
     c.updateVehicle(dt, undefined, 0xffff_0001, (o) => o.parent()?.handle !== this.body.handle);
     for (let i = 0; i < 4; i++) { const locked = (hand && i > 1 && av > 0.5); if (!locked) this.spin[i] = (this.spin[i]! + (v / s.wheels.radius) * dt) % (Math.PI * 2); this.travel[i] = c.wheelSuspensionLength(i) ?? s.suspension.rest; }
     const n = this.body.linvel(), jump = Math.hypot(n.x - this.prev.x, n.z - this.prev.z); this.impact = jump; this.prev = { x: n.x, y: n.y, z: n.z };
   }
   /** Volta para as rodas quando capota. */
   upright(): boolean { const q = this.body.rotation(); return 1 - 2 * (q.x * q.x + q.z * q.z) > 0.35; }
-  reset(at: { x: number; y: number; z: number }, yaw: number): void { this.body.setTranslation(at, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.gear = 1; this.steer = 0; this.prev = { x: 0, y: 0, z: 0 }; }
+  reset(at: { x: number; y: number; z: number }, yaw: number): void { this.body.setTranslation(at, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.gear = 1; this.steer = 0; this.latG = this.lonG = this.was.x = this.was.z = 0; this.prev = { x: 0, y: 0, z: 0 }; }
   get yaw(): number { const q = this.body.rotation(); return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); }
 }
+function forward(q: { x: number; y: number; z: number; w: number }): { x: number; z: number } { const x = 2 * (q.x * q.z + q.w * q.y), z = 1 - 2 * (q.x * q.x + q.y * q.y), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; }
 function lateral(q: { x: number; y: number; z: number; w: number }, v: { x: number; y: number; z: number }): number { const x = 1 - 2 * (q.y * q.y + q.z * q.z), y = 2 * (q.x * q.y + q.w * q.z), z = 2 * (q.x * q.z - q.w * q.y); return v.x * x + v.y * y + v.z * z; }
