@@ -38,6 +38,12 @@ export class Mesher {
       for (const [q, r, v] of [[a, r0, 0], [b, r1, 1]] as const) this.vert(q[0] + x * r, q[1] + y * r, q[2] + z * r, x, y, z, i / n, v * l, col, 1);
       if (i < n) { const j = k + i * 2; this.tri(j, j + 2, j + 1); this.tri(j + 2, j + 3, j + 1); } }
   }
+  /** Folha contínua de nx × nz pontos com normais próprias: o relevo. `f` devolve posição, normal, uv e cor. A diagonal vai de (i, j) a (i+1, j+1). */
+  sheet(nx: number, nz: number, f: (i: number, j: number) => readonly [number, number, number, number, number, number, number, number, RGB]): void { const k = this.count; this.room(nx * nz, (nx - 1) * (nz - 1) * 6); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = f(i, j); this.vert(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], 1); } for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = k + j * nx + i, b = a + 1, d = a + nx, c = d + 1; this.tri(a, c, b); this.tri(a, d, c); } }
+  /** Saia de galhos: cone de borda irregular, claro embaixo e escuro junto ao tronco. */
+  skirt(x: number, y0: number, y1: number, z: number, r: number, jag: number, n: number, turn: number, low: RGB, top: RGB): void { const k = this.count; this.room(n * 2 + 1, n * 6); this.vert(x, y1, z, 0, 1, 0, 0, 0, top, 1); for (let i = 0; i < n * 2; i++) { const a = turn + (i / (n * 2)) * Math.PI * 2, q = i % 2 ? r * (1 - jag) : r, c = Math.cos(a), s = Math.sin(a); this.vert(x + c * q, y0 + (i % 2 ? r * 0.16 : 0), z + s * q, c * 0.86, 0.5, s * 0.86, 0, 0, low, 1); } for (let i = 0; i < n * 2; i++) this.tri(k, k + 1 + ((i + 1) % (n * 2)), k + 1 + i); }
+  /** Folha de capim: um triângulo, com luz de cima. */
+  leaf(a: V3, b: V3, c: V3, low: RGB, top: RGB): void { const k = this.count; this.room(3, 3); this.vert(a[0], a[1], a[2], 0, 1, 0, 0, 0, low, 1); this.vert(b[0], b[1], b[2], 0, 1, 0, 1, 0, low, 1); this.vert(c[0], c[1], c[2], 0, 1, 0, 0.5, 1, top, 1); this.tri(k, k + 1, k + 2); }
   /** Tampa redonda, vista de cima ou, com `under`, de baixo. */
   disc(x: number, y: number, z: number, r: number, col: RGB, n = 10, under = false): void { const up = under ? -1 : 1, k = this.count; this.room(n + 2, n * 3); this.vert(x, y, z, 0, up, 0, 0.5, 0.5, col, 1); for (let i = 0; i <= n; i++) { const g = (i / n) * Math.PI * 2; this.vert(x + Math.cos(g) * r, y, z + Math.sin(g) * r, 0, up, 0, 0.5 + Math.cos(g) / 2, 0.5 + Math.sin(g) / 2, col, 1); if (i < n) this.tri(k, k + (under ? 1 : 2) + i, k + (under ? 2 : 1) + i); } }
   geometry(): BufferGeometry {

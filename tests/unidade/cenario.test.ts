@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { GameCamera } from '../../src/camera/camera';
 import { Loop } from '../../src/core/loop';
 import { buildShell, type Sink } from '../../src/world/buildings';
-import { blocks, blockAt, HOME } from '../../src/world/city';
-import { buildAcross, buildNear, buildSector, sectors } from '../../src/world/ground';
+import { grids } from '../../src/world/atlas';
+import { blocks, blockAt, HOME, manhattan } from '../../src/world/city';
+import { buildStretch, stretches } from '../../src/world/crossings';
+import { buildNear, buildSector, sectorsOf } from '../../src/world/ground';
+import { buildChunk, buildChunkNear } from '../../src/world/land';
+import { chunks } from '../../src/world/terrain';
 import { layout } from '../../src/world/layout';
 import { Mesher } from '../../src/world/mesher';
 import { buildCone, buildTree } from '../../src/world/pieces';
@@ -22,7 +26,7 @@ describe('formas do cenário', () => {
     for (const f of [(m: Mesher) => m.tube([0, 0, 0], [0, 2, 0], 0.2, 0.1, [1, 1, 1]), (m: Mesher) => m.tube([1, 0, 0], [4, 1, 2], 0.2, 0.2, [1, 1, 1]), buildCone, (m: Mesher) => buildTree(m), (m: Mesher) => buildTree(m, 3)]) { const m = new Mesher(); f(m); const l = tris(m.geometry()); expect(l.length).toBeGreaterThan(5); expect(l.filter((t) => Math.hypot(...cross(t)) > 1e-9 && dot(cross(t), t.n) <= 0).length).toBe(0); }
   });
   it('o beco e o pátio têm piso e paredes: nada de vazio preto', () => {
-    const bins = new Map<string, Mesher>(), sink: Sink = { get: (b, s) => { const k = `${b}|${s}`; let m = bins.get(k); if (!m) bins.set(k, (m = new Mesher())); return m; } }; for (const _ of buildNear(sink, blockAt(HOME.i, HOME.j)!)); const walkBins = new Map<string, Mesher>(); for (const s of sectors.filter((q) => q.blocks.some((b) => b.home))) for (const _ of buildSector({ get: (b) => { let m = walkBins.get(b); if (!m) walkBins.set(b, (m = new Mesher(true))); return m; } }, s));
+    const bins = new Map<string, Mesher>(), sink: Sink = { get: (b, s) => { const k = `${b}|${s}`; let m = bins.get(k); if (!m) bins.set(k, (m = new Mesher())); return m; } }; for (const _ of buildNear(sink, blockAt(HOME.i, HOME.j)!)); const walkBins = new Map<string, Mesher>(); for (const s of sectorsOf(manhattan).filter((q) => q.blocks.some((b) => b.home))) for (const _ of buildSector({ get: (b) => { let m = walkBins.get(b); if (!m) walkBins.set(b, (m = new Mesher(true))); return m; } }, s));
     const floor = ['calcada', 'liso'].flatMap((b) => tris(walkBins.get(b)!.geometry())).filter((t) => Math.max(t.a[0]!, t.b[0]!, t.c[0]!) > -31 && Math.min(t.a[0]!, t.b[0]!, t.c[0]!) < 7 && Math.abs(t.a[2]!) < 40), wall = [...bins].filter(([k]) => /^(tijolo|pedra|liso|janela|vitrine)/.test(k) && !k.endsWith('rua')).flatMap(([, m]) => tris(m.geometry())).filter((t) => Math.min(t.a[1]!, t.b[1]!, t.c[1]!) < 3 && Math.abs(t.a[0]!) < 31);
     const inside = (a: number, z: number): boolean => layout.lots.some((l) => a > l.x[0]! - 0.1 && a < l.x[1]! + 0.1 && z > l.z[0]! - 0.1 && z < l.z[1]! + 0.1), bad: string[] = [];
     for (let a = -29; a < 6; a += 1.7) for (let z = -29.5; z < 30; z += 2.3) { if (inside(a, z)) continue; if (see(floor, [a, 1.6, z], [0, -1, 0]) > 2) bad.push(`piso ${a.toFixed(1)},${z.toFixed(1)}`); if (a > -4) for (const s of [-1, 1]) { const d = see(wall, [a, 1.6, z], [s, 0, 0]); if (d > 11 && !(s < 0 && Math.abs(z - 10.5) < 2.6)) bad.push(`parede ${a.toFixed(1)},${z.toFixed(1)} ${s}`); } } expect(bad).toEqual([]);
@@ -33,11 +37,12 @@ describe('formas do cenário', () => {
   });
 });
 
-describe('malhas da ilha', () => {
-  it('toda face tem direção e coordenadas válidas: sem borrão preto nem clarão', () => {
-    const bins = new Map<string, Mesher>(), k: Sink = { get: (b) => { let m = bins.get(b); if (!m) bins.set(b, (m = new Mesher(b === 'marca' || b === 'sombra'))); return m; } }; for (const s of sectors) for (const _ of buildSector(k, s)); for (const b of blocks) for (const _ of buildNear(k, b)); buildAcross(k); const bad: string[] = [];
+const kinds: [string, (k: Sink) => Generator<void>[]][] = [...grids.map((g): [string, (k: Sink) => Generator<void>[]] => [g.name, (k) => [...sectorsOf(g).map((s) => buildSector(k, s)), ...g.blocks.map((b) => buildNear(k, b))]]), ['pontes, túnel e estradas', (k) => stretches.map((s) => buildStretch(k, s))], ['interior', (k) => chunks.flatMap((c) => [buildChunk(k, c), buildChunkNear(k, c)])]];
+describe('malhas do mundo', () => {
+  for (const [name, make] of kinds) it(`${name}: toda face tem direção e coordenadas válidas, sem borrão preto nem clarão`, () => {
+    const bins = new Map<string, Mesher>(), k: Sink = { get: (b) => { let m = bins.get(b); if (!m) bins.set(b, (m = new Mesher(b === 'marca' || b === 'sombra'))); return m; } }; for (const g of make(k)) for (const _ of g); const bad: string[] = [];
     for (const [b, m] of bins) { const g = m.geometry(), p = g.getAttribute('position').array, u = g.getAttribute('uv').array, n = g.getAttribute('normal').array, ix = g.index!.array; if (p.some((v) => !Number.isFinite(v)) || u.some((v) => !Number.isFinite(v))) bad.push(`${b}: número inválido`); let flat = 0, zero = 0;
-      for (let i = 0; i < ix.length; i += 3) { const [x, y, z] = [ix[i]!, ix[i + 1]!, ix[i + 2]!], e = [0, 1, 2].map((q) => p[y * 3 + q]! - p[x * 3 + q]!), f = [0, 1, 2].map((q) => p[z * 3 + q]! - p[x * 3 + q]!), area = Math.hypot(e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!); if (area < 1e-3) continue; for (const v of [x, y, z]) if (Math.hypot(n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!) < 60) flat++; if (['tijoloA', 'tijoloB', 'tijoloC', 'pedra', 'aco', 'asfalto', 'calcada', 'agua'].includes(b) && Math.abs((u[y * 2]! - u[x * 2]!) * (u[z * 2 + 1]! - u[x * 2 + 1]!) - (u[z * 2]! - u[x * 2]!) * (u[y * 2 + 1]! - u[x * 2 + 1]!)) < 1e-9) zero++; } if (flat) bad.push(`${b}: ${flat} cantos sem direção`); if (zero) bad.push(`${b}: ${zero} faces sem coordenadas`); } expect(bad).toEqual([]);
+      for (let i = 0; i < ix.length; i += 3) { const [x, y, z] = [ix[i]!, ix[i + 1]!, ix[i + 2]!], e = [0, 1, 2].map((q) => p[y * 3 + q]! - p[x * 3 + q]!), f = [0, 1, 2].map((q) => p[z * 3 + q]! - p[x * 3 + q]!), area = Math.hypot(e[1]! * f[2]! - e[2]! * f[1]!, e[2]! * f[0]! - e[0]! * f[2]!, e[0]! * f[1]! - e[1]! * f[0]!); if (area < 1e-3) continue; for (const v of [x, y, z]) if (Math.hypot(n[v * 3]!, n[v * 3 + 1]!, n[v * 3 + 2]!) < 60) flat++; if (['tijoloA', 'tijoloB', 'tijoloC', 'pedra', 'aco', 'asfalto', 'calcada', 'agua', 'lata', 'tabua', 'telhado', 'terra', 'tunel', 'letra'].includes(b) && Math.abs((u[y * 2]! - u[x * 2]!) * (u[z * 2 + 1]! - u[x * 2 + 1]!) - (u[z * 2]! - u[x * 2]!) * (u[y * 2 + 1]! - u[x * 2 + 1]!)) < 1e-9) zero++; } if (flat) bad.push(`${b}: ${flat} cantos sem direção`); if (zero) bad.push(`${b}: ${zero} faces sem coordenadas`); } expect(bad).toEqual([]);
   }, 40_000);
 });
 describe('ritmo e câmera', () => {

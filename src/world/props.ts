@@ -1,7 +1,7 @@
 import { InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { GROUP, RAPIER, type Physics } from '../physics/physics';
-import type { LooseKind, Spot } from './city';
+import type { LooseKind, Spot } from './furniture';
 
 /** Massa em kg, atrito e formato. Medidas de objetos reais. */
 const KIND: Record<LooseKind, { mass: number; friction: number; bounce: number; heavy: boolean }> = { lixeira: { mass: 17, friction: 0.5, bounce: 0.12, heavy: true }, papelao: { mass: 3, friction: 0.55, bounce: 0.05, heavy: false }, cone: { mass: 3.2, friction: 0.75, bounce: 0.25, heavy: false } };
@@ -30,7 +30,7 @@ export class Props {
   step(): void { for (const i of this.items) { if (!i.key || i.body.isSleeping()) continue; const v = i.body.linvel(), d = Math.hypot(v.x - i.last.x, v.y - i.last.y, v.z - i.last.z); i.last.set(v.x, v.y, v.z); if (d > 1.1) this.onHit?.(Math.min(1, (d / 9) * Math.sqrt(i.body.mass() / 17))); } }
   /** Leva as posições da física para a imagem. */
   draw(all = false): void {
-    const dirty = new Set<InstancedMesh>(); for (const i of this.items) { if (!i.key || (!all && i.body.isSleeping())) continue; const t = i.body.translation(), r = i.body.rotation(); if (t.y < -5) { this.home(i); continue; } i.mesh.setMatrixAt(i.index, this.m.compose(this.p.set(t.x, t.y, t.z), this.q.set(r.x, r.y, r.z, r.w), this.s.setScalar(i.scale))); dirty.add(i.mesh); } dirty.forEach((m) => (m.instanceMatrix.needsUpdate = true));
+    const dirty = new Set<InstancedMesh>(); for (const i of this.items) { if (!i.key || (!all && i.body.isSleeping())) continue; const t = i.body.translation(), r = i.body.rotation(); if (t.y < i.home.p.y - 6) { this.home(i); continue; } i.mesh.setMatrixAt(i.index, this.m.compose(this.p.set(t.x, t.y, t.z), this.q.set(r.x, r.y, r.z, r.w), this.s.setScalar(i.scale))); dirty.add(i.mesh); } dirty.forEach((m) => (m.instanceMatrix.needsUpdate = true));
   }
   private home(i: Item): void { i.body.setTranslation(i.home.p, true); i.body.setRotation(i.home.q, true); i.body.setLinvel({ x: 0, y: 0, z: 0 }, true); i.body.setAngvel({ x: 0, y: 0, z: 0 }, true); i.last.set(0, 0, 0); }
     /** Para os testes. */

@@ -12,7 +12,8 @@ import { NO_INPUT, PARKED_INPUT, Vehicle, type VehicleSpec } from './vehicles/ve
 import { CarView, ParkedCars, MODEL_Y } from './vehicles/carView';
 import { CARS, COVERS, puffTexture, World } from './world/world';
 import { layout } from './world/layout';
-import { blockOf, DISTRICT, onRoad, placeName, WATER_Y, X, Z, nearestX, nearestZ } from './world/city';
+import { inTrench, onRoad, whereIs } from './world/atlas';
+import { WATER_Y } from './world/grid';
 import { Nav } from './world/nav';
 import { toStreet } from './world/route';
 import { BigMap } from './ui/map';
@@ -79,14 +80,14 @@ export class Game {
     const door = at(ASIDE.x, ASIDE.z); if (p.x >= 0.95) { const l = Math.abs(p.z) > 2 ? [at(1.4, Math.sign(p.z) * 1.9), door] : [door]; return ok(l) ? l : []; }
     const near = p.z > 0 ? 1 : -1; for (const f of [near, -near]) for (const k of [2.85, 2.68]) { const l = [...(p.x < -0.5 || Math.abs(p.z) < 2.4 ? [at(-1.35, f * k)] : []), at(1.35, f * k), door]; if (ok(l)) return l; } return [];
   }
-  private ground(): number { return Math.max(0, this.carPos.y + MODEL_Y); }
+  private ground(): number { return this.carPos.y + MODEL_Y; }
   private findAction(): void {
     this.action = null; if (this.mode === 'dirigindo') { if (Math.abs(this.car.speed) < 2.2) this.action = { label: 'Sair do carro', run: () => this.leave() }; return; } if (this.mode !== 'pe') return;
     const p = this.walker.pos.clone().sub(this.carPos).applyQuaternion(this.carRot.clone().invert()), side = Math.abs(p.x) - 0.92, end = Math.abs(p.z) - 2.35; if (!this.car.upright()) { if (Math.hypot(p.x, p.z) < 4) this.action = { label: 'Desvirar o carro', run: () => this.flip() }; return; }
     if (p.z < -2.2 && end < 1.2 && Math.abs(p.x) < 0.95) { const full = this.car.load > 0; this.action = { label: full ? 'Descarregar' : `Carregar ${LOAD} kg`, run: () => { this.view.play('interagir', 1.5); this.walker.yaw = this.car.yaw; this.later(0.42, () => { this.car.setLoad(full ? 0 : LOAD); this.audio.cargo(); this.hud.tell(full ? 'Porta-malas vazio. O carro voltou ao peso normal.' : `${LOAD} kg no porta-malas. Sinta a diferença ao frear e fazer curva.`, 5); }); } }; return; }
     if (side < 1.5 && end < 0.7) this.action = { label: 'Entrar no carro', run: () => this.enter() };
   }
-  flip(): void { const p = this.car.body.translation(); this.car.reset({ x: p.x, y: 1.1, z: p.z }, this.car.yaw); this.audio.thud(0.4); }
+  flip(): void { const p = this.car.body.translation(); this.car.reset({ x: p.x, y: (this.physics.groundAt(p.x, p.z, p.y + 0.8, 3, 0.1, this.car.body) ?? p.y - 0.6) + 1.1, z: p.z }, this.car.yaw); this.audio.thud(0.4); }
   private enter(): void {
     const p = this.walker.pos.clone().sub(this.carPos).applyQuaternion(this.carRot.clone().invert()), g = this.walker.pos.y, L = (x: number, z: number): Vector3 => this.local(new Vector3(x, 0, z)).setY(g); this.path = this.route(p, L); if (!this.path.length) { this.hud.tell('Sem espaço para chegar à porta do motorista.'); return; } this.mode = 'entrando'; this.seq = 0; this.t = 0; this.walker.crouch = false; this.walker.setSolid(false);
   }
@@ -114,7 +115,10 @@ export class Game {
     const d = this.mode !== 'dirigindo' ? PARKED_INPUT : this.bench > 0 || this.autodrive ? this.pilot.drive(this.b.p.x, this.b.p.z, this.car.yaw, this.car.speed) : A.drive; this.car.step(d, dt); this.physics.step(); this.world.props.step(); this.rescue(); this.snapshot(); if (this.car.impact > 0.9) { const k = clamp(this.car.impact / 9, 0.12, 1); this.audio.thud(k); this.shake = Math.max(this.shake, k); this.rumble(k); }
   }
   /** Rede de segurança: quem cair na água ou para fora do mapa volta para a rua mais próxima. */
-  private rescue(): void { const p = this.car.body.translation(); if (p.y < WATER_Y - 3) { const s = toStreet(p.x, p.z).p; this.car.reset({ x: s[0], y: 1, z: s[1] }, 0); } const w = this.walker; if (w.pos.y < WATER_Y - 3) { const s = toStreet(w.pos.x, w.pos.z).p; w.teleport(new Vector3(s[0], 0.2, s[1]), w.yaw); } }
+  private rescue(): void {
+    const lost = (p: { x: number; y: number; z: number }): boolean => p.y < WATER_Y - 0.9 && (p.y < -30 || !inTrench(p.x, p.z)), p = this.car.body.translation(); if (lost(p)) { const s = toStreet(p.x, p.z); this.car.reset({ x: s.p[0], y: s.y + 1, z: s.p[1] }, s.yaw); if (this.mode === 'dirigindo') this.hud.tell('O carro foi tirado da água.'); }
+    const w = this.walker; if (lost(w.pos)) { const s = toStreet(w.pos.x, w.pos.z); w.teleport(new Vector3(s.p[0], s.y + 0.2, s.p[1]), w.yaw); }
+  }
   /** Usado pelos testes automáticos: o carro segue a volta padrão. */
   autodrive = false;
   private rumble(k: number): void { if (this.input.device !== 'controle') return; try { for (const g of navigator.getGamepads()) void (g?.vibrationActuator as unknown as { playEffect?: (t: string, o: object) => Promise<unknown> } | undefined)?.playEffect?.('dual-rumble', { duration: 160, strongMagnitude: k, weakMagnitude: k * 0.6 })?.catch(() => undefined); } catch { /* sem vibração */ } }
@@ -139,7 +143,7 @@ export class Game {
   private playerKeys(): void { const I = this.input; if (I.take('interact')) this.action?.run(); if (I.take('crouch') && this.mode === 'pe') this.walker.crouch = !this.walker.crouch; if (I.take('lights') && this.mode === 'dirigindo') { this.carView.lightsOn = !this.carView.lightsOn; this.audio.tick(); } if (I.take('reset') && this.mode === 'dirigindo' && !this.car.upright()) this.flip(); if (I.take('pause')) this.pause(); else if (I.take('map')) this.openMap(); }
   private street = '';
   /** Mostra o nome da rua ou do lugar quando o jogador entra nele. */
-  private nameStreet(p: Vector3): void { if (this.frames % 15) return; const b = blockOf(p.x, p.z); let n = ''; if (b && b.kind !== 'predios') n = placeName(p.x, p.z); else { const r = X[nearestX(p.x)]!, s = Z[nearestZ(p.z)]!, a = Math.abs(p.x - r.c), c = Math.abs(p.z - s.c); if (a < r.w / 2 + 6 && c > s.w / 2 + 8) n = r.name; else if (c < s.w / 2 + 6 && a > r.w / 2 + 8) n = s.name; else return; n += ` · ${DISTRICT[b?.district ?? (p.z > 420 ? 'financeiro' : p.z < -225 ? 'norte' : 'centro')]}`; } if (n === this.street) return; const first = !this.street; this.street = n; if (!first) this.hud.where(n); }
+  private nameStreet(p: Vector3): void { if (this.frames % 15) return; const n = whereIs(p.x, p.z); if (n === null) return; if (n === this.street) return; const first = !this.street; this.street = n; if (!first) this.hud.where(n); }
   private menuKeys(): void { const I = this.input; if (this.playing) { I.take('confirm'); for (const k of ['up', 'down', 'left', 'right', 'camera'] as const) I.take(k); return; } const pad = I.device === 'controle'; if (I.take('up')) this.menu.move(-1); if (I.take('down')) this.menu.move(1); if (I.take('left')) { if (pad) this.menu.adjust(-1); } if (I.take('right')) { if (pad) this.menu.adjust(1); } if (I.take('confirm') && pad) this.menu.activate(); if (I.take('pause')) this.menu.back(); if (I.take('map') && this.map.el.isConnected) this.menu.back(); I.take('interact'); }
 
   /** Ajusta a resolução interna devagar, com margem para não oscilar. */

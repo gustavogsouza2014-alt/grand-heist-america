@@ -36,7 +36,7 @@ export class Walker {
   /** Pés no piso: sobe e desce degraus depressa, mas sem salto; sem chão por perto, cai. */
   private floor(dt: number): void {
     const g = this.physics.groundAt(this.pos.x, this.pos.z, this.pos.y + STEP_UP + 0.05, 3); if (g !== null && g > this.pos.y - (this.grounded ? STEP_UP : 0.02)) { this.grounded = true; this.vy = 0; const dy = g - this.pos.y; this.pos.y += clamp(dy, -1.9 * dt, 1.9 * dt); return; }
-    this.grounded = false; this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (g !== null && this.pos.y <= g) { this.pos.y = g; this.grounded = true; this.vy = 0; } if (this.pos.y < -3) { this.pos.y = 0.2; this.vy = 0; }
+    this.grounded = false; this.vy -= 9.81 * dt; this.pos.y += this.vy * dt; if (g !== null && this.pos.y <= g) { this.pos.y = g; this.grounded = true; this.vy = 0; }
   }
   /** Se algo foi empurrado para cima dele, afasta-se devagar em vez de ficar preso dentro. */
   private escape(): { x: number; z: number } {

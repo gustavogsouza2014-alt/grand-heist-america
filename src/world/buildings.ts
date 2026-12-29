@@ -2,13 +2,14 @@ import { Random } from '../core/random';
 import { FLOOR, layout, type Lot, type Style } from './layout';
 import { Mesher, type RGB } from './mesher';
 
-export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'fino' | 'sombra' | 'marca' | 'fachada' | 'torre' | 'agua' | 'asfalto' | 'calcada' | 'nome';
+export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'fino' | 'sombra' | 'marca' | 'fachada' | 'torre' | 'agua' | 'asfalto' | 'calcada' | 'nome' | 'lata' | 'tabua' | 'letra' | 'terra' | 'estrutura' | 'tunel' | 'telhado' | 'mata' | 'capim';
 export interface Sink { get(b: Bucket, sector: string): Mesher }
 const TILE: Record<string, number> = { tijoloA: 1.9, tijoloB: 1.8, tijoloC: 2.1, pedra: 2.6, liso: 1 };
 const WALL: Record<Style, { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }> = {
   tijoloA: { mat: 'tijoloA', tint: [0.80, 0.70, 0.66], trim: [0.44, 0.42, 0.38], dark: [0.07, 0.085, 0.08] }, tijoloB: { mat: 'tijoloB', tint: [0.86, 0.74, 0.66], trim: [0.40, 0.37, 0.32], dark: [0.09, 0.07, 0.06] },
   tijoloC: { mat: 'tijoloC', tint: [1, 0.95, 0.92], trim: [0.30, 0.29, 0.27], dark: [0.05, 0.055, 0.06] }, pedra: { mat: 'pedra', tint: [0.88, 0.86, 0.82], trim: [0.50, 0.48, 0.43], dark: [0.06, 0.065, 0.065] },
   ferro: { mat: 'liso', tint: [0.42, 0.41, 0.36], trim: [0.48, 0.46, 0.41], dark: [0.10, 0.15, 0.14] }, vidro: { mat: 'liso', tint: [0.10, 0.115, 0.12], trim: [0.16, 0.18, 0.185], dark: [0.05, 0.058, 0.06] }, hale: { mat: 'liso', tint: [0.035, 0.05, 0.05], trim: [0.05, 0.13, 0.125], dark: [0.03, 0.05, 0.05] },
+  sobrado: { mat: 'pedra', tint: [0.50, 0.29, 0.20], trim: [0.30, 0.17, 0.115], dark: [0.05, 0.035, 0.03] }, creme: { mat: 'pedra', tint: [1, 0.90, 0.66], trim: [0.62, 0.55, 0.41], dark: [0.08, 0.10, 0.09] }, verde: { mat: 'tijoloC', tint: [1, 0.98, 0.94], trim: [0.17, 0.25, 0.20], dark: [0.05, 0.08, 0.065] },
 };
 export const glassy = (s: Style): boolean => s === 'vidro' || s === 'hale';
 export const mul = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
@@ -18,8 +19,8 @@ const grime = (y: number): number => 0.62 + 0.38 * Math.min(1, Math.max(0, y / 3
 /** Uma parede vista de frente: s corre ao longo, y sobe, o sai para a rua. */
 export class Face {
   readonly len: number; private readonly dx: number; private readonly dz: number;
-  constructor(readonly x: number, readonly z: number, x1: number, z1: number, readonly nx: number, readonly nz: number) { this.len = Math.hypot(x1 - x, z1 - z); this.dx = (x1 - x) / this.len; this.dz = (z1 - z) / this.len; }
-  at(s: number, y: number, o: number): [number, number, number] { return [this.x + this.dx * s + this.nx * o, y, this.z + this.dz * s + this.nz * o]; }
+  constructor(readonly x: number, readonly z: number, x1: number, z1: number, readonly nx: number, readonly nz: number, readonly y0 = 0) { this.len = Math.hypot(x1 - x, z1 - z); this.dx = (x1 - x) / this.len; this.dz = (z1 - z) / this.len; }
+  at(s: number, y: number, o: number): [number, number, number] { return [this.x + this.dx * s + this.nx * o, y + this.y0, this.z + this.dz * s + this.nz * o]; }
   get yaw(): number { return Math.atan2(this.nx, this.nz); }
   wall(m: Mesher, s0: number, s1: number, y0: number, y1: number, o: number, tile: number, col: RGB, shade = 1): void { if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return; const a = mul(col, grime(y0) * shade), b = mul(col, grime(y1) * shade); m.quad(this.at(s0, y0, o), this.at(s1, y0, o), this.at(s1, y1, o), this.at(s0, y1, o), [s0 / tile, y0 / tile, s1 / tile, y0 / tile, s1 / tile, y1 / tile, s0 / tile, y1 / tile], [a, a, b, b]); }
   pane(m: Mesher, s0: number, s1: number, y0: number, y1: number, o: number, u0: number, v0: number, u1: number, v1: number, col: RGB = [1, 1, 1]): void { m.quad(this.at(s0, y0, o), this.at(s1, y0, o), this.at(s1, y1, o), this.at(s0, y1, o), [u0, v0, u1, v0, u1, v1, u0, v1], col); }
@@ -37,7 +38,7 @@ export class Face {
   }
 }
 
-function pickWindow(r: Random, office: boolean, lit: number): [number, number, number, number] {
+export function pickWindow(r: Random, office: boolean, lit: number): [number, number, number, number] {
   const on = r.chance(lit); let i = on ? (office ? r.int(26, 29) : r.pick([20, 21, 22, 23, 24, 25, 30, 31, 20, 24])) : r.int(0, 19); if (i === 31 && !r.chance(0.4)) i = 30;
   const c = i % 8, w = Math.floor(i / 8), e = 0.004; return [c / 8 + e, 1 - (w + 1) / 4 + e, (c + 1) / 8 - e, 1 - w / 4 - e];
 }
@@ -89,6 +90,7 @@ function* facade(k: Sink, sec: string, lot: Lot, f: Face, r: Random, main: boole
     else if (lot.style === 'hale') { // saguão aceso atrás de colunas: a única base clara da rua
       f.wall(liso, 0, L, 0.15, 0.7, 0, 1, st.dark); f.wall(liso, 0, L, 6.6, q.ground, 0, 1, st.tint); f.reveal(liso, 0, L, 0.7, 6.6, 0.8, st.trim); f.pane(k.get('luz', sec), 0, L, 0.7, 2.6, -0.8, 0, 0, 1, 1, [0.11, 0.088, 0.055]); f.pane(k.get('luz', sec), 0, L, 2.6, 6.6, -0.8, 0, 0, 1, 1, [0.075, 0.072, 0.052]); f.pane(k.get('vidro', sec), 0, L, 0.7, 6.6, -0.3, 0, 0, 1, 1); f.slab(liso, 0, L, 2.55, 2.68, -0.78, -0.3, st.trim);
       const c = Math.round(L / 4.2); for (let i = 0; i <= c; i++) { const s = (L * i) / c; f.slab(liso, Math.max(0, s - 0.38), Math.min(L, s + 0.38), 0.15, q.ground, -0.4, 0.25, st.tint); } for (let i = 0; i < c * 3; i++) { const s = (L * i) / (c * 3); f.slab(liso, Math.max(0, s - 0.04), s + 0.04, 0.7, 6.6, -0.36, -0.26, st.trim); } f.slab(liso, L / 2 - 5, L / 2 + 5, 3.4, 3.75, 0, 2.6, st.trim); f.slab(k.get('luz', sec), L / 2 - 4.6, L / 2 + 4.6, 3.36, 3.4, 0.2, 2.4, [0.25, 0.2, 0.12]); }
+    else if (main && lot.stoop) stoop(k, sec, f, lot, st, tile, r);
     else { f.wall(wall, 0, L, 0.15, 1.1, 0.04, tile, mul(st.tint, 0.75)); f.wall(wall, 0, L, 1.1, q.ground, 0, tile, st.tint); }
   }
   if (glassy(lot.style)) { // parede-cortina
@@ -105,19 +107,31 @@ function* facade(k: Sink, sec: string, lot: Lot, f: Face, r: Random, main: boole
       if (blank && r.chance(0.45)) { f.wall(wall, a, b, w0, w1, -0.04, tile, mul(st.tint, 0.8)); continue; }
       const D = lot.style === 'ferro' ? 0.34 : 0.2; if (y < 30) f.reveal(liso, a, b, w0, w1, D, lot.style === 'ferro' ? st.tint : mul(st.trim, 0.9)); f.pane(jan, a, b, w0, w1, y < 30 ? -D : -0.02, ...pickWindow(r, office && r.chance(0.6), lights));
       if (y < 34) { f.slab(fino, a - 0.08, b + 0.08, w0 - 0.13, w0, 0, 0.09, st.trim); if (lot.style !== 'ferro') f.slab(fino, a - 0.1, b + 0.1, w1, w1 + 0.2, 0, lot.style === 'pedra' ? 0.05 : 0.035, st.trim); }
-      if (main && lot.style.startsWith('tijolo') && y < 20 && r.chance(0.13)) aircon(fino, f, (a + b) / 2, w0 + 0.01, r);
+      if (main && (lot.style.startsWith('tijolo') || lot.stoop) && y < 20 && r.chance(0.13)) aircon(fino, f, (a + b) / 2, w0 + 0.01, r);
     }
     if (lot.style === 'ferro') { f.slab(liso, 0, L, y - 0.16, y + 0.2, 0, 0.2, st.trim); for (let j = 0; j <= n; j++) f.slab(liso, Math.max(0, j * bay - 0.17), Math.min(L, j * bay + 0.17), y + 0.2, y + q.height - 0.16, 0, 0.15, st.trim); }
     else if (lot.style === 'pedra' && (i === 0 || i === rows - 2 || i === 4)) f.slab(liso, 0, L, y - 0.12, y + 0.16, 0, 0.18, st.trim);
   }
   // cornija
-  const cy = H; if (lot.style === 'tijoloC') { f.slab(liso, 0, L, cy, cy + 0.9, -0.3, 0.06, mul(st.trim, 0.8)); f.slab(liso, 0, L, cy + 0.8, cy + 0.98, -0.35, 0.14, st.trim); } else { const cc: RGB = lot.style === 'tijoloA' ? [0.15, 0.19, 0.17] : lot.style === 'tijoloB' ? [0.24, 0.17, 0.12] : st.trim; f.slab(liso, 0, L, cy, cy + 0.55, -0.3, 0.12, cc); f.slab(liso, -0.1, L + 0.1, cy + 0.55, cy + 0.85, -0.35, 0.62, cc); if (cy < 34) for (let s = 0.4; s < L; s += 0.95) f.slab(fino, s - 0.09, s + 0.09, cy + 0.14, cy + 0.55, 0.12, 0.5, cc); }
+  const cy = H; if (lot.style === 'tijoloC' && !lot.stoop) { f.slab(liso, 0, L, cy, cy + 0.9, -0.3, 0.06, mul(st.trim, 0.8)); f.slab(liso, 0, L, cy + 0.8, cy + 0.98, -0.35, 0.14, st.trim); } else { const cc: RGB = lot.style === 'tijoloA' ? [0.15, 0.19, 0.17] : lot.style === 'tijoloB' ? [0.24, 0.17, 0.12] : lot.stoop ? [0.13, 0.19, 0.155] : st.trim; f.slab(liso, 0, L, cy, cy + 0.55, -0.3, 0.12, cc); f.slab(liso, -0.1, L + 0.1, cy + 0.55, cy + 0.85, -0.35, 0.62, cc); if (cy < 34) for (let s = 0.4; s < L; s += 0.95) f.slab(fino, s - 0.09, s + 0.09, cy + 0.14, cy + 0.55, 0.12, 0.5, cc); }
   yield; if (lot.escape && main && !base && f.len > 14) { const j = Math.floor(n * (r.chance(0.5) ? 0.33 : 0.6)); yield* escapeStairs(k, sec, f, j * bay, bay * 1.9, q.ground, q.height, Math.min(floors, 7)); }
 }
 function entrance(k: Sink, sec: string, f: Face, s0: number, s1: number, top: number, st: { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }, tile: number): void {
   const w = k.get(st.mat, sec), l = k.get('liso', sec), c = (s0 + s1) / 2, d = 0.62; f.wall(w, s0, c - d, 0.15, top, 0, tile, st.tint); f.wall(w, c + d, s1, 0.15, top, 0, tile, st.tint); f.wall(w, c - d, c + d, 3, top, 0, tile, st.tint); f.reveal(l, c - d, c + d, 0.15, 3, 0.5, st.trim); f.wall(l, c - d, c + d, 0.15, 3, -0.5, 1, [0.13, 0.075, 0.05]);
   f.pane(k.get('vitrine', sec), c - 0.36, c + 0.36, 1.2, 2.3, -0.49, 0.62, 0.86, 0.68, 0.95); f.slab(l, c - d - 0.18, c - d, 0.15, 3.1, 0, 0.14, st.trim); f.slab(l, c + d, c + d + 0.18, 0.15, 3.1, 0, 0.14, st.trim); f.slab(l, c - d - 0.3, c + d + 0.3, 3.1, 3.45, 0, 0.3, st.trim); f.slab(l, c - d - 0.2, c + d + 0.2, 0.15, 0.3, 0, 0.5, st.trim);
   const p = f.at(c - d - 0.32, 2.35, 0.12); k.get('luz', sec).box(p[0], p[1], p[2], 0.13, 0.26, 0.13, [1, 0.72, 0.38]);
+}
+
+/** Onde fica a escada de rua: ao longo da fachada principal. */
+export const stoopAt = (lot: Lot, L: number): number => ((lot.id.charCodeAt(lot.id.length - 1) + lot.id.length) % 2 ? 1.25 : L - 1.25);
+/** Térreo elevado com escada de rua, porta alta e janelas do porão. */
+function stoop(k: Sink, sec: string, f: Face, lot: Lot, st: { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }, tile: number, r: Random): void {
+  const w = k.get(st.mat, sec), l = k.get('liso', sec), fino = k.get('fino', sec), jan = k.get('janela', sec), L = f.len, G = FLOOR[lot.style].ground, c = stoopAt(lot, L), d = 0.56, T = 1.12, stone = mul(st.trim, 1.15); f.wall(w, 0, c - d, 0.15, G, 0, tile, st.tint); f.wall(w, c + d, L, 0.15, G, 0, tile, st.tint); f.wall(w, c - d, c + d, 0.15, T, 0, tile, mul(st.tint, 0.8)); f.wall(w, c - d, c + d, T + 2.5, G, 0, tile, st.tint);
+  f.reveal(l, c - d, c + d, T, T + 2.5, 0.4, st.trim); const door: RGB = r.pick([[0.09, 0.05, 0.03], [0.03, 0.07, 0.055], [0.14, 0.03, 0.025], [0.05, 0.05, 0.055]] as const); f.wall(l, c - d, c + d, T, T + 2.05, -0.38, 1, door); f.pane(jan, c - d, c + d, T + 2.08, T + 2.5, -0.38, 0.13, 0.76, 0.24, 0.8); f.pane(jan, c - 0.3, c + 0.3, T + 1.05, T + 1.85, -0.36, ...pickWindow(r, false, 0.7));
+  f.slab(l, c - d - 0.24, c - d, T, T + 2.75, 0, 0.16, st.trim); f.slab(l, c + d, c + d + 0.24, T, T + 2.75, 0, 0.16, st.trim); f.slab(l, c - d - 0.4, c + d + 0.4, T + 2.75, T + 3.05, 0, 0.36, st.trim); for (let i = 0; i < 6; i++) f.slab(l, c - 0.78, c + 0.78, 0.15 + i * 0.16, 0.31 + i * 0.16, 0, 2.02 - i * 0.3, i % 2 ? stone : mul(stone, 0.92));
+  for (const o of [-0.74, 0.74]) { fino.tube(f.at(c + o, 1.15, 1.95), f.at(c + o, 2.05, 0.35), 0.025, 0.025, [0.04, 0.045, 0.045], 4); for (let i = 0; i < 6; i++) fino.tube(f.at(c + o, 0.3 + i * 0.16, 1.9 - i * 0.3), f.at(c + o, 1.18 + i * 0.165, 1.9 - i * 0.3), 0.014, 0.014, [0.04, 0.045, 0.045], 3); }
+  const a = c < L / 2 ? c + 1.3 : 0.5, b = c < L / 2 ? L - 0.5 : c - 1.3, n = Math.max(1, Math.round((b - a) / 2)), q = (b - a) / n; for (let i = 0; i < n; i++) { const m = a + (i + 0.5) * q; f.pane(jan, m - 0.52, m + 0.52, 1.75, 3.55, 0.02, ...pickWindow(r, false, 0.42)); f.slab(fino, m - 0.62, m + 0.62, 1.62, 1.75, 0, 0.11, st.trim); f.slab(fino, m - 0.62, m + 0.62, 3.55, 3.78, 0, 0.09, st.trim); f.pane(jan, m - 0.45, m + 0.45, 0.42, 1.0, 0.02, ...pickWindow(r, false, 0.25)); for (let j = 0; j < 5; j++) f.slab(fino, m - 0.42 + j * 0.2, m - 0.39 + j * 0.2, 0.4, 1.02, 0.02, 0.06, [0.05, 0.05, 0.05]); }
+  f.slab(l, 0, L, 1.12, 1.24, 0, 0.07, st.trim);
 }
 
 /** Fundos voltados para o pátio do quarteirão: parede e janelas simples, sem relevo. */
@@ -141,7 +155,7 @@ export function* buildLot(k: Sink, lot: Lot, home = false): Generator<void> {
   }
 }
 /** Cor média das paredes, para a casca combinar com o tijolo de perto. */
-const SHELL: Record<Style, RGB> = { tijoloA: [0.19, 0.105, 0.058], tijoloB: [0.212, 0.114, 0.061], tijoloC: [0.056, 0.031, 0.023], pedra: [0.286, 0.252, 0.183], ferro: [0.42, 0.41, 0.36], vidro: [0.8, 0.85, 0.9], hale: [0.36, 0.5, 0.5] };
+const SHELL: Record<Style, RGB> = { tijoloA: [0.19, 0.105, 0.058], tijoloB: [0.212, 0.114, 0.061], tijoloC: [0.056, 0.031, 0.023], pedra: [0.286, 0.252, 0.183], ferro: [0.42, 0.41, 0.36], vidro: [0.8, 0.85, 0.9], hale: [0.36, 0.5, 0.5], sobrado: [0.165, 0.085, 0.045], creme: [0.33, 0.265, 0.14], verde: [0.056, 0.031, 0.023] };
 /** Casca: sempre desenhada, em toda a cidade. Também faz as sombras. As faces de rua ficam um pouco para dentro, atrás do detalhe. */
 export function buildShell(k: Sink, lot: Lot): void {
   const r = lotRandom(lot, 3), [x0, x1] = lot.x as [number, number], [z0, z1] = lot.z as [number, number], q = FLOOR[lot.style], c = SHELL[lot.style], m = k.get(glassy(lot.style) ? 'torre' : 'fachada', ''), liso = k.get('liso', ''), st = WALL[lot.style], g = q.ground, H = g + (lot.floors - 1) * q.height, cut = lot.setback ? g + (lot.setback - 1) * q.height : H, faces = facesOf(x0, x1, z0, z1);
