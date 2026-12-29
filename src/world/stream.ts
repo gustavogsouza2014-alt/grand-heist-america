@@ -10,12 +10,14 @@ import { buildNear, buildSector, homePosts, sectorsOf, shoreSolids, solids, type
 import { wildlife } from './interior';
 import { buildChunk, buildChunkNear, collideChunk } from './land';
 import type { Rect } from './layout';
-import { chunks, type Chunk } from './terrain';
+import { chunks, LAND, type Chunk } from './terrain';
 import { Mesher } from './mesher';
 
 const ALPHA = new Set<Bucket>(['sombra', 'marca']), PLAIN = new Set<Bucket>(['luz', 'vitrine', 'vidro', 'sombra', 'agua', 'tunel']), ORDER: Partial<Record<Bucket, number>> = { sombra: 1, marca: 2, vidro: 4 };
 /** O que some primeiro com a distância, em metros. */
 const REACH: Partial<Record<Bucket, number>> = { marca: 150, nome: 70, vitrine: 170, fino: 130, agua: 400, letra: 210 }, /** Peças que fazem sombra mesmo de longe. */ CAST = new Set<Bucket>(['fachada', 'torre', 'estrutura', 'lata', 'mata']);
+/** No modo leve, miudezas do interior somem mais cedo. */
+const WILD: Partial<Record<Bucket, number>> = { liso: 130, fino: 70, vitrine: 130, letra: 110, janela: 170 };
 /** O que se vê de longe: setor de ruas, trecho de ponte ou estrada, pedaço de relevo. */
 export interface Shell { key: Sector | Stretch | Chunk; rect: Rect; build: (k: Sink) => Generator<void> }
 /** O que só existe em volta do jogador: detalhe fino, colisão e mobiliário. */
@@ -55,5 +57,5 @@ export class Stream {
   }
   get pending(): number { let n = 0; for (const u of [...this.sectors.values(), ...this.near.values()]) if (u.job) n++; return n; }
   /** Esconde detalhes que não se veem de longe. */
-  show(x: number, z: number): void { const low = this.radius < 40; for (const u of this.sectors.values()) { const d = rectDistance(u.rect, x, z); for (const m of u.meshes) m.visible = d < (REACH[m.userData.b as Bucket] ?? 1e9); } for (const u of this.near.values()) { const d = rectDistance(u.rect, x, z); for (const m of u.meshes) { const k = m.userData.b as Bucket; m.visible = k === 'fino' || k === 'capim' || k === 'mata' ? d < this.fine : k === 'marca' || k === 'sombra' || k === 'aco' ? d < (low ? 9 : 60) : low && k === 'vidro' ? false : k === 'janela' || k === 'vitrine' || k === 'vidro' || k === 'placa' ? d < this.radius + 20 : true; m.castShadow = this.detailShadows && (k === 'liso' || k === 'fino') && d < 14; } } }
+  show(x: number, z: number): void { const low = this.radius < 40; for (const u of this.sectors.values()) { const d = rectDistance(u.rect, x, z); const wild = low && u.rect.x1 <= LAND.x1 && u.rect.z1 <= LAND.z1; for (const m of u.meshes) { const k = m.userData.b as Bucket; m.visible = d < (wild ? WILD[k] ?? 1e9 : (REACH[k] ?? 1e9)); } } for (const u of this.near.values()) { const d = rectDistance(u.rect, x, z); for (const m of u.meshes) { const k = m.userData.b as Bucket; m.visible = k === 'fino' || k === 'capim' || k === 'mata' ? d < this.fine : k === 'marca' || k === 'sombra' || k === 'aco' ? d < (low ? 9 : 60) : low && k === 'vidro' ? false : k === 'janela' || k === 'vitrine' || k === 'vidro' || k === 'placa' ? d < this.radius + 20 : true; m.castShadow = this.detailShadows && (k === 'liso' || k === 'fino') && d < 14; } } }
 }
