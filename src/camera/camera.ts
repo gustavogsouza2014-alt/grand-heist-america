@@ -6,7 +6,7 @@ export interface CameraTarget { pos: Vector3; yaw: number; speed: number; drivin
 
 /** Acima do ombro a pé; baixa e próxima no carro, abrindo com a velocidade. */
 export class GameCamera {
-  readonly cam = new PerspectiveCamera(50, 1, 0.08, 900); yaw = 0; pitch = 0.06; private idle = 0; private dist = 2.6; private free = 1; private readonly pivot = new Vector3(); private mode = 0; private t = 0; private side = -0.42; private shake = 0; private first = true; reduceMotion = false;
+  readonly cam = new PerspectiveCamera(50, 1, 0.08, 900); yaw = 0; pitch = 0.06; private idle = 0; private dist = 2.6; private free = 1; private readonly pivot = new Vector3(); private mode = 0; private t = 0; private side = -0.42; private shoulder = 1; private shake = 0; private first = true; reduceMotion = false;
   constructor(private readonly physics: Physics) {}
   look(dx: number, dy: number): void { if (dx || dy) this.idle = 0; this.yaw = wrap(this.yaw - dx); this.pitch = clamp(this.pitch + dy, -0.6, 1.05); }
   snap(yaw: number): void { this.yaw = yaw; this.pitch = 0.08; this.first = true; }
@@ -17,7 +17,7 @@ export class GameCamera {
     const h = lerp(g.crouch ? 1.12 : 1.56, 1.32, m), want = lerp(g.run && sp > 3 ? 3.05 : 2.45, 4.9 + Math.min(0.9, sp * 0.03), m), fov = lerp(g.run && sp > 3 ? 53 : 48, 55 + 13 * smooth(sp / 42), m); const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), cp = Math.cos(this.pitch), sy = Math.sin(this.pitch);
     const p = new Vector3(g.pos.x, g.pos.y + h, g.pos.z); if (this.first) { this.pivot.copy(p); this.dist = want; this.first = false; } const k = lerp(13, 20, m); this.pivot.x = damp(this.pivot.x, p.x, k, dt); this.pivot.z = damp(this.pivot.z, p.z, k, dt); this.pivot.y = damp(this.pivot.y, p.y, 8, dt);
     this.side = damp(this.side, lerp(-0.46, 0, m), 5, dt); this.dist = damp(this.dist, want, 4, dt); const rx = fz, rz = -fx; // direita da câmera = -(fz,-fx)
-    let sx = this.pivot.x + rx * this.side, sz = this.pivot.z + rz * this.side; const a = this.physics.sweep(this.pivot, { x: sx, y: this.pivot.y, z: sz }, 0.16, undefined, g.body); sx = lerp(this.pivot.x, sx, a); sz = lerp(this.pivot.z, sz, a);
+    let sx = this.pivot.x + rx * this.side, sz = this.pivot.z + rz * this.side; const a = this.physics.sweep(this.pivot, { x: sx, y: this.pivot.y, z: sz }, 0.16, undefined, g.body), room = Math.max(0, a - (a < 0.999 ? 0.2 / Math.max(0.2, Math.abs(this.side)) : 0)); this.shoulder = room < this.shoulder ? room : damp(this.shoulder, room, 3, dt); sx = lerp(this.pivot.x, sx, this.shoulder); sz = lerp(this.pivot.z, sz, this.shoulder);
     const from = { x: sx, y: this.pivot.y, z: sz }, to = { x: sx - fx * cp * this.dist, y: Math.max(g.pos.y + 0.22, this.pivot.y + sy * this.dist + lerp(0, 0.3, m)), z: sz - fz * cp * this.dist }; const hit = this.physics.sweep(from, to, 0.2, undefined, g.body); this.free = hit < this.free ? hit : damp(this.free, hit, 3.2, dt);
     this.shake = Math.max(damp(this.shake, 0, 5, dt), this.reduceMotion ? 0 : g.shake); const c = this.cam, q = this.free, br = this.reduceMotion ? 0 : (1 - m) * 0.006; c.position.set(lerp(from.x, to.x, q), lerp(from.y, to.y, q) + Math.sin(this.t * 1.1) * br, lerp(from.z, to.z, q)); const j = this.shake * 0.05; if (j > 0.0005) { c.position.x += Math.sin(this.t * 61) * j; c.position.y += Math.sin(this.t * 73) * j; }
     c.lookAt(c.position.x + fx * cp * 10, c.position.y - sy * 10 + lerp(0, 0.25, m), c.position.z + fz * cp * 10); if (Math.abs(c.fov - fov) > 0.02) { c.fov = damp(c.fov, fov, 3.5, dt); c.updateProjectionMatrix(); }

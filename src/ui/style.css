@@ -22,7 +22,7 @@ h1, h2, .cond { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; fon
 .menu button.principal { background: var(--sodio); color: var(--asfalto); min-height: 58px; font-size: 27px; border-color: var(--sodio); }
 .menu button:hover, .menu button:focus-visible { background: var(--osso); color: var(--asfalto); }
 :focus-visible { outline: 3px solid var(--sodio); outline-offset: 2px; }
-.menu button.principal:focus-visible { outline-color: var(--osso); }
+.menu button.principal:focus:not(:hover) { background: var(--sodio); } .menu button.principal:focus-visible { outline-color: var(--osso); }
 .nota { margin-top: 14px; max-width: 46ch; color: #cfcabf; text-wrap: pretty; }
 
 .folha { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--c) var(--d) var(--b) var(--e); background: rgb(20 22 25 / .72); pointer-events: auto; overflow: auto; }
@@ -48,7 +48,7 @@ pre.relato { white-space: pre-wrap; font: 500 16px/1.4 Barlow, sans-serif; backg
 .aviso { position: absolute; left: 50%; top: calc(var(--c) + 44px); transform: translateX(-50%); background: var(--asfalto); padding: 10px 18px; opacity: 0; transition: opacity .3s; max-width: 90vw; text-align: center; } .aviso.ver { opacity: 1; }
 .pausar { position: absolute; right: var(--d); top: var(--c); width: 48px; height: 48px; background: rgb(27 30 33 / .55); border: 1px solid rgb(237 232 220 / .4); pointer-events: auto; display: none; padding: 0; } .pausar::before, .pausar::after { content: ""; display: inline-block; width: 5px; height: 17px; background: var(--osso); margin: 0 3px; vertical-align: middle; }
 .dedos .pausar { display: block; } .dedos .dica { right: calc(var(--d) + 62px); } .dedos .acao { display: none; }
-.dedos .mapa { bottom: auto; top: var(--c); width: 144px; height: 94px; } .dedos .local { bottom: auto; top: calc(var(--c) + 104px); font-size: 20px; } .dedos .velocidade { right: auto; left: 50%; transform: translateX(-50%); text-align: center; } .dedos .velocidade b { font-size: 42px; }
+.dedos .mapa { bottom: auto; top: var(--c); width: 144px; height: 94px; } .dedos .local { bottom: auto; top: calc(var(--c) + 104px); font-size: 20px; } .dedos .velocidade { right: auto; bottom: auto; left: calc(var(--e) + 160px); top: var(--c); text-align: left; } .dedos .velocidade b { font-size: 42px; }
 
 /* toque */
 .toque { position: absolute; inset: 0; display: none; } .toque.ver { display: block; } .zona { position: absolute; top: 0; bottom: 0; pointer-events: auto; touch-action: none; } .zona.esq { left: 0; width: 44%; } .zona.dir { right: 0; width: 56%; }

@@ -5,7 +5,7 @@ import { dedup, prune, weld, simplifyPrimitive, textureCompress, resample, mesho
 import { MeshoptSimplifier, MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import fs from 'node:fs';
-const [, , src, out] = process.argv;
+const [, , src, out, only] = process.argv; // terceiro argumento opcional: refaz só um modelo
 fs.mkdirSync(out, { recursive: true });
 await Promise.all([MeshoptSimplifier.ready, MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -13,6 +13,7 @@ const tris = (d) => d.getRoot().listMeshes().reduce((s, m) => s + m.listPrimitiv
 
 /** ratio(nomeDoMaterial, nomeDaMalha) -> fração de triângulos a manter */
 async function make(file, name, { ratio, keep, tex = 1024, texFor, error = 0.02, merge = false, format = 'webp' }) {
+  if (only && !only.split(',').includes(name)) return;
   const doc = await io.read(file); const root = doc.getRoot();
   if (keep) for (const n of root.listNodes()) if (n.getMesh() && !keep(n.getName())) n.setMesh(null);
   await doc.transform(dedup(), prune(), weld());
@@ -31,10 +32,10 @@ await Promise.all([
   make(M, 'marcus_medio', { ratio: (m) => ({ pele: 0.17, botas: 0.3, roupa: 0.55 }[m] ?? 1), error: 0.02, tex: 512 }),
   make(C, 'calder', { ratio: (m, n) => (n === 'roda' ? 0.36 : { interior: 0.5, couro: 0.4, preto: 0.5, cromo: 0.4, vidro: 0.6 }[m] ?? 0.62), error: 0.006 }),
   make(C, 'calder_medio', { ratio: (m, n) => (n === 'roda' ? 0.12 : 0.2), error: 0.02 }),
-  make(ph('fire_hydrant'), 'hidrante', { keep: (n) => /aged/.test(n) && !/chain/.test(n), ratio: () => 0.05, tex: 512, error: 0.05, merge: true }),
-  make(ph('metal_trash_can'), 'lixeira', { keep: (n) => /rust/.test(n), ratio: () => 0.16, tex: 512, error: 0.05, merge: true }),
+  make(C, 'calder_longe', { ratio: (m, n) => (n === 'roda' ? 0.025 : 0.035), error: 0.12 }),
+  make(ph('fire_hydrant'), 'hidrante', { keep: (n) => /aged/.test(n) && !/chain/.test(n), ratio: () => 0.03, tex: 512, error: 0.05, merge: true }),
+  make(ph('metal_trash_can'), 'lixeira', { keep: (n) => /rust/.test(n), ratio: () => 0.08, tex: 512, error: 0.05, merge: true }),
   make(ph('utility_box_01'), 'caixa_eletrica', { ratio: () => 0.2, tex: 512, error: 0.05, merge: true }),
-  make(ph('exterior_aircon_unit'), 'ar_condicionado', { keep: (n) => /rusted/.test(n), ratio: () => 0.08, tex: 512, error: 0.06, merge: true }),
   make(ph('cardboard_box_01'), 'papelao', { ratio: () => 0.03, tex: 512, error: 0.06, merge: true }),
   make(ph('covered_car'), 'carro_coberto', { ratio: () => 0.35, tex: 1024, error: 0.04, merge: true }),
 ]);

@@ -12,7 +12,9 @@
    - Áudio em MP3 ou WAV; imagens em PNG, JPEG ou WebP para poder compartilhar fora da organização.
 3. Uma pessoa sem equipe técnica vai conduzir o projeto. Menos peças é melhor.
 
-**A confirmar na etapa 2, com um artifact de teste privado:** WebAssembly, WebGPU, controle (gamepad) e arquivos `.glb`, `.ktx2` e `.wasm` nesse ambiente. Se algo falhar, vale a alternativa listada abaixo.
+**Situação na etapa 2:** o jogo foi enviado para um artifact privado. Esse ambiente ainda não foi testado por dentro: o relatório do "Teste de desempenho", no menu Opções, mostra se WebAssembly, WebGPU, controle e captura do mouse funcionam no aparelho.
+
+**Problema conhecido, a resolver antes da etapa 11:** o artifact serve `.glb` como download, e **visitantes de um link público não recebem esses arquivos**. O dono recebe. Saída provável: embutir os modelos em arquivos `.js`.
 
 ## Caminhos considerados
 
@@ -30,7 +32,7 @@ Versões atuais em 29/12/2026. Fixar números exatos na etapa 2 e atualizar só 
 |---|---|---|
 | Linguagem | TypeScript 7.1, modo estrito | Pedido; evita erros cedo |
 | Montagem | Vite 8.4 | Pedido |
-| Imagem | Three.js 0.188, `WebGPURenderer` | Usa WebGPU e recorre ao WebGL 2 sozinho; sombras em cascata e efeitos no mesmo sistema |
+| Imagem | Three.js 0.188, `WebGLRenderer` por enquanto | É o único que pôde ser testado por completo; ver a decisão abaixo |
 | Física | Rapier 0.21 | Já traz controlador de veículo por raios e de personagem |
 | Interface | HTML e CSS, sem framework | Texto nítido e acessível; poucas telas |
 | Som | Web Audio | Camadas e som no espaço, sem biblioteca |
@@ -39,7 +41,9 @@ Versões atuais em 29/12/2026. Fixar números exatos na etapa 2 e atualizar só 
 **Tamanho medido** (compactado com gzip, com as peças principais): Three.js 240 KB com `WebGPURenderer`, contra 146 KB com `WebGLRenderer`; Rapier 1,65 MB na versão com tudo embutido.
 
 ### Decisão reversível: o renderizador
-A etapa 2 compara, no mesmo quarteirão e em celulares reais, WebGPU, `WebGPURenderer` em modo WebGL 2 e `WebGLRenderer`. Se o último for ao menos 15% mais rápido no celular, trocamos **antes** da etapa 3. Para isso continuar barato, materiais e efeitos ficam só em `render/`.
+**Situação na etapa 2:** o padrão é `WebGLRenderer`. Os outros abrem com `#gl2` e `#webgpu`, sem os efeitos de imagem. No ambiente de desenvolvimento, `#gl2` desenhou a cena corretamente e `#webgpu` falhou (tela vazia); lá não há placa de vídeo real, então isso não prova que falhe em aparelhos comuns. A comparação de velocidade em celulares está **não medida**.
+
+O plano era: a etapa 2 compara, no mesmo quarteirão e em celulares reais, WebGPU, `WebGPURenderer` em modo WebGL 2 e `WebGLRenderer`. Se o último for ao menos 15% mais rápido no celular, trocamos **antes** da etapa 3. Para isso continuar barato, materiais e efeitos ficam só em `render/`.
 
 ## Organização do código
 
@@ -146,7 +150,7 @@ Um teste percorre todas e acusa etapa sem saída, fala sem legenda, ponto de ret
 
 ## Arquivos de arte
 
-- Modelos `.glb` com malha comprimida (Meshopt); texturas `.ktx2`, que ocupam menos memória no celular. *Alternativa se o artifact não aceitar:* `.glb` simples e WebP, com metade da resolução.
+- Modelos `.glb` com malha comprimida (Meshopt); texturas em WebP na etapa 2. O plano de usar `.ktx2`, que ocupa menos memória no celular, fica para quando a memória for medida em aparelho real.
 - Texturas em potência de dois, até 1024 px no celular e 2048 px no computador.
 - `tools/` recusa arquivo acima do limite, sem licença registrada ou fora de escala (1 unidade = 1 metro).
 - Um só esqueleto humano para todos, para reaproveitar animações.

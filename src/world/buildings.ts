@@ -2,8 +2,8 @@ import { Random } from '../core/random';
 import { FLOOR, layout, lotHeight, type Lot, type Style } from './layout';
 import { Mesher, type RGB } from './mesher';
 
-export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'sombra' | 'proxy';
-export interface Sink { get(b: Bucket, sector: string): Mesher; spots: { ac: number[][] } }
+export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'fino' | 'sombra' | 'proxy';
+export interface Sink { get(b: Bucket, sector: string): Mesher }
 const TILE: Record<string, number> = { tijoloA: 1.9, tijoloB: 1.8, tijoloC: 2.1, pedra: 2.6, liso: 1 };
 const WALL: Record<Style, { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }> = {
   tijoloA: { mat: 'tijoloA', tint: [0.80, 0.70, 0.66], trim: [0.44, 0.42, 0.38], dark: [0.07, 0.085, 0.08] }, tijoloB: { mat: 'tijoloB', tint: [0.86, 0.74, 0.66], trim: [0.40, 0.37, 0.32], dark: [0.09, 0.07, 0.06] },
@@ -43,7 +43,7 @@ function pickWindow(r: Random, office: boolean, lit: number): [number, number, n
 const signUV = (i: number): [number, number, number, number] => { const c = i % 2, w = Math.floor(i / 2); return [c / 2 + 0.002, 1 - (w + 1) / 8 + 0.004, (c + 1) / 2 - 0.002, 1 - w / 8 - 0.004]; };
 const shopUV = (i: number): [number, number, number, number] => { const c = i % 4, w = Math.floor(i / 4) % 2; return [c / 4 + 0.004, 1 - (w + 1) / 2 + 0.01, (c + 1) / 4 - 0.004, 1 - w / 2 - 0.01]; };
 /** Que interior combina com cada placa. */
-const SHOP_ROOM = [0, 3, 1, 2, 5, 6, 4, 5, 0, 6, 1, 4, 5, 7, 4, -1];
+const SHOP_ROOM = [0, 3, 1, 2, 4, 5, 6, 1, 0, 5, 1, 7, 1, 6, 7, -1];
 const AWNING: Record<number, [RGB, RGB]> = { 0: [[0.10, 0.24, 0.18], [0.62, 0.59, 0.49]], 5: [[0.55, 0.50, 0.41], [0.55, 0.50, 0.41]], 8: [[0.11, 0.29, 0.20], [0.11, 0.29, 0.20]], 9: [[0.42, 0.09, 0.07], [0.62, 0.59, 0.52]], 6: [[0.06, 0.055, 0.05], [0.06, 0.055, 0.05]] };
 
 function storefront(k: Sink, sec: string, f: Face, s0: number, s1: number, top: number, sign: number, wall: { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }, r: Random): void {
@@ -67,8 +67,11 @@ function storefront(k: Sink, sec: string, f: Face, s0: number, s1: number, top: 
   const aw = AWNING[sign]; if (aw) { const p = 0.42, m = Math.round((w - 0.3) / p); for (let i = 0; i < m; i++) { const a = s0 + 0.15 + ((w - 0.3) * i) / m, b = s0 + 0.15 + ((w - 0.3) * (i + 1)) / m, q = aw[i % 2]!; liso.quad(f.at(a, y1 - 0.62, 1.15), f.at(b, y1 - 0.62, 1.15), f.at(b, y1 + 0.02, 0.05), f.at(a, y1 + 0.02, 0.05), [0, 0, 1, 0, 1, 1, 0, 1], [q, q, mul(q, 0.8), mul(q, 0.8)]); liso.quad(f.at(a, y1 - 0.86, 1.15), f.at(b, y1 - 0.86, 1.15), f.at(b, y1 - 0.62, 1.15), f.at(a, y1 - 0.62, 1.15), [0, 0, 1, 0, 1, 1, 0, 1], q); liso.quad(f.at(b, y1 - 0.63, 1.14), f.at(a, y1 - 0.63, 1.14), f.at(a, y1, 0.05), f.at(b, y1, 0.05), [0, 0, 1, 0, 1, 1, 0, 1], mul(q, 0.35)); } }
 }
 
+/** Ar-condicionado de janela: caixa, grade funda com aletas e suporte. */
+function aircon(m: Mesher, f: Face, s: number, y: number, r: Random): void { const v = r.range(0.3, 0.46), c: RGB = [v, v * 0.98, v * 0.9], w = 0.3, h = 0.4; f.slab(m, s - w, s + w, y, y + h, -0.1, 0.42, c); f.wall(m, s - w + 0.04, s + w - 0.04, y + 0.05, y + h - 0.05, 0.422, 1, [0.05, 0.05, 0.05]); for (let i = 0; i < 5; i++) f.wall(m, s - w + 0.05, s + w - 0.05, y + 0.075 + i * 0.056, y + 0.1 + i * 0.056, 0.43, 1, mul(c, 0.7)); m.tube(f.at(s, y, 0.36), f.at(s, y - 0.3, 0), 0.014, 0.014, [0.1, 0.1, 0.1], 3); }
+
 function escapeStairs(k: Sink, sec: string, f: Face, s: number, w: number, g: number, h: number, floors: number): void {
-  const m = k.get('liso', sec), c: RGB = [0.045, 0.045, 0.047], bar = (a: number, y0: number, o0: number, b: number, y1: number, o1: number, t = 0.02) => m.tube(f.at(a, y0, o0), f.at(b, y1, o1), t, t, c, 4), D = 1.15;
+  const m = k.get('fino', sec), c: RGB = [0.045, 0.045, 0.047], bar = (a: number, y0: number, o0: number, b: number, y1: number, o1: number, t = 0.02) => m.tube(f.at(a, y0, o0), f.at(b, y1, o1), t, t, c, 4), D = 1.15;
   for (let i = 1; i < floors; i++) {
     const y = g + (i - 1) * h + 0.42, a = s - w / 2, b = s + w / 2; for (let j = 0; j < 7; j++) f.slab(m, a, b, y - 0.04, y, 0.06 + j * 0.165, 0.13 + j * 0.165, c);
     for (const yy of [0.5, 1.0]) { bar(a, y + yy, D, b, y + yy, D); bar(a, y + yy, 0, a, y + yy, D); bar(b, y + yy, 0, b, y + yy, D); } for (let j = 0; j <= 10; j++) bar(a + (w * j) / 10, y, D, a + (w * j) / 10, y + 1, D, 0.011); bar(a, y - 0.7, 0, a, y, D, 0.022); bar(b, y - 0.7, 0, b, y, D, 0.022);
@@ -78,7 +81,7 @@ function escapeStairs(k: Sink, sec: string, f: Face, s: number, w: number, g: nu
 }
 
 function facade(k: Sink, sec: string, lot: Lot, f: Face, r: Random, main: boolean, base = 0, floors = lot.floors, shops = lot.shops): void {
-  const st = WALL[lot.style], q = FLOOR[lot.style], wall = k.get(st.mat, sec), liso = k.get('liso', sec), jan = k.get('janela', sec), tile = TILE[st.mat] ?? 1, L = f.len, H = base ? base + floors * q.height : q.ground + (floors - 1) * q.height, office = lot.style === 'vidro' || lot.style === 'pedra';
+  const st = WALL[lot.style], q = FLOOR[lot.style], wall = k.get(st.mat, sec), liso = k.get('liso', sec), fino = k.get('fino', sec), jan = k.get('janela', sec), tile = TILE[st.mat] ?? 1, L = f.len, H = base ? base + floors * q.height : q.ground + (floors - 1) * q.height, office = lot.style === 'vidro' || lot.style === 'pedra';
   const n = Math.max(2, Math.round(L / q.bay)), bay = L / n, y00 = base || q.ground;
   if (!base) {
     if (main && shops.length) { const e = 0.45, w = (L - e * 2) / shops.length; f.wall(wall, 0, e, 0.15, q.ground, 0, tile, st.tint); f.wall(wall, L - e, L, 0.15, q.ground, 0, tile, st.tint); shops.forEach((s, i) => { const a = e + i * w, lobby = lot.style !== 'ferro' && i === shops.length - 1 && w > 8; const b = lobby ? a + w - 3.2 : a + w - (i < shops.length - 1 ? 0.4 : 0); storefront(k, sec, f, a, b, q.ground, s, st, r); if (!lobby && i < shops.length - 1) f.wall(wall, b, b + 0.4, 0.15, q.ground, 0.02, tile, st.tint); if (lobby) entrance(k, sec, f, a + w - 3.2, a + w, q.ground, st, tile); }); }
@@ -97,14 +100,14 @@ function facade(k: Sink, sec: string, lot: Lot, f: Face, r: Random, main: boolea
       const a = j * bay + m0, b = a + ww, w0 = y + sy, w1 = w0 + wh; f.wall(wall, a, b, y, w0, 0, tile, st.tint); f.wall(wall, a, b, w1, y + q.height, 0, tile, st.tint);
       if (blank && r.chance(0.45)) { f.wall(wall, a, b, w0, w1, -0.04, tile, mul(st.tint, 0.8)); continue; }
       const D = lot.style === 'ferro' ? 0.34 : 0.2; if (y < 30) f.reveal(liso, a, b, w0, w1, D, lot.style === 'ferro' ? st.tint : mul(st.trim, 0.9)); f.pane(jan, a, b, w0, w1, y < 30 ? -D : -0.02, ...pickWindow(r, office && r.chance(0.6), lights));
-      if (y < 34) { f.slab(liso, a - 0.08, b + 0.08, w0 - 0.13, w0, 0, 0.09, st.trim); if (lot.style !== 'ferro') f.slab(liso, a - 0.1, b + 0.1, w1, w1 + 0.2, 0, lot.style === 'pedra' ? 0.05 : 0.035, st.trim); }
-      if (main && lot.style.startsWith('tijolo') && y < 20 && r.chance(0.13)) k.spots.ac.push([...f.at((a + b) / 2, w0 + 0.02, -0.02), f.yaw]);
+      if (y < 34) { f.slab(fino, a - 0.08, b + 0.08, w0 - 0.13, w0, 0, 0.09, st.trim); if (lot.style !== 'ferro') f.slab(fino, a - 0.1, b + 0.1, w1, w1 + 0.2, 0, lot.style === 'pedra' ? 0.05 : 0.035, st.trim); }
+      if (main && lot.style.startsWith('tijolo') && y < 20 && r.chance(0.13)) aircon(fino, f, (a + b) / 2, w0 + 0.01, r);
     }
     if (lot.style === 'ferro') { f.slab(liso, 0, L, y - 0.16, y + 0.2, 0, 0.2, st.trim); for (let j = 0; j <= n; j++) f.slab(liso, Math.max(0, j * bay - 0.17), Math.min(L, j * bay + 0.17), y + 0.2, y + q.height - 0.16, 0, 0.15, st.trim); }
     else if (lot.style === 'pedra' && (i === 0 || i === rows - 2 || i === 4)) f.slab(liso, 0, L, y - 0.12, y + 0.16, 0, 0.18, st.trim);
   }
   // cornija
-  const cy = H; if (lot.style === 'tijoloC') { f.slab(liso, 0, L, cy, cy + 0.9, -0.3, 0.06, mul(st.trim, 0.8)); f.slab(liso, 0, L, cy + 0.8, cy + 0.98, -0.35, 0.14, st.trim); } else { const cc: RGB = lot.style === 'tijoloA' ? [0.15, 0.19, 0.17] : lot.style === 'tijoloB' ? [0.24, 0.17, 0.12] : st.trim; f.slab(liso, 0, L, cy, cy + 0.55, -0.3, 0.12, cc); f.slab(liso, -0.1, L + 0.1, cy + 0.55, cy + 0.85, -0.35, 0.62, cc); if (cy < 34) for (let s = 0.4; s < L; s += 0.95) f.slab(liso, s - 0.09, s + 0.09, cy + 0.14, cy + 0.55, 0.12, 0.5, cc); }
+  const cy = H; if (lot.style === 'tijoloC') { f.slab(liso, 0, L, cy, cy + 0.9, -0.3, 0.06, mul(st.trim, 0.8)); f.slab(liso, 0, L, cy + 0.8, cy + 0.98, -0.35, 0.14, st.trim); } else { const cc: RGB = lot.style === 'tijoloA' ? [0.15, 0.19, 0.17] : lot.style === 'tijoloB' ? [0.24, 0.17, 0.12] : st.trim; f.slab(liso, 0, L, cy, cy + 0.55, -0.3, 0.12, cc); f.slab(liso, -0.1, L + 0.1, cy + 0.55, cy + 0.85, -0.35, 0.62, cc); if (cy < 34) for (let s = 0.4; s < L; s += 0.95) f.slab(fino, s - 0.09, s + 0.09, cy + 0.14, cy + 0.55, 0.12, 0.5, cc); }
   if (lot.escape && main && !base && f.len > 14) { const j = Math.floor(n * (r.chance(0.5) ? 0.33 : 0.6)); escapeStairs(k, sec, f, j * bay, bay * 1.9, q.ground, q.height, Math.min(floors, 7)); }
 }
 function entrance(k: Sink, sec: string, f: Face, s0: number, s1: number, top: number, st: { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }, tile: number): void {
@@ -133,9 +136,9 @@ export function buildFar(k: Sink, r: Random): void {
   const run = (axis: 'x' | 'z', line: number, normal: number, from: number, to: number): void => {
     const dir = Math.sign(to - from); let p = from; while ((to - p) * dir > 10) {
       const len = Math.min(r.range(14, 30), Math.abs(to - p)), q = p + len * dir, a = Math.min(p, q), b = Math.max(p, q), style = r.pick(mats), floors = r.int(5, 16), H = 4 + floors * 3.4, flip = axis === 'z' ? normal > 0 : normal < 0;
-      const f = axis === 'z' ? new Face(line, flip ? b : a, line, flip ? a : b, normal, 0) : new Face(flip ? b : a, line, flip ? a : b, line, 0, normal), sec = 'longe', st = WALL[style], m = k.get(st.mat, sec), j = k.get('janela', sec);
+      const f = axis === 'z' ? new Face(line, flip ? b : a, line, flip ? a : b, normal, 0) : new Face(flip ? b : a, line, flip ? a : b, line, 0, normal), sec = `longe${axis === 'z' ? (from < 0 ? 'N' : 'S') : from < 0 ? 'O' : 'L'}`, st = WALL[style], m = k.get(st.mat, sec), j = k.get('janela', sec);
       f.wall(m, 0, len, 0, H, 0, TILE[st.mat]!, mul(st.tint, 0.95)); const n = Math.round(len / 3), bay = len / n; for (let i = 0; i < floors; i++) for (let s = 0; s < n; s++) f.pane(j, s * bay + 0.85, (s + 1) * bay - 0.85, 4.8 + i * 3.4, 6.8 + i * 3.4, 0.02, ...pickWindow(r, false, 0.32)); f.wall(k.get('vitrine', sec), 0.6, len - 0.6, 0.6, 3.1, 0.03, 4, [0.9, 0.9, 0.9]);
-      const e = f.at(len / 2, 0, -9), back = axis === 'z'; k.get('proxy', sec).box(e[0], 0, e[2], back ? 17 : len, H, back ? len : 17, [0, 0, 0]); for (const s of [0, len]) { const c0 = f.at(s, 0, 0), c1 = f.at(s, 0, -18), h0 = f.at(s, H, 0), h1 = f.at(s, H, -18), t = mul(st.tint, 0.7); if (s) m.quad(c0, c1, h1, h0, [0, 0, 9, 0, 9, H / 2, 0, H / 2], t); else m.quad(c1, c0, h0, h1, [0, 0, 9, 0, 9, H / 2, 0, H / 2], t); }
+      const e = f.at(len / 2, 0, -9), back = axis === 'z'; k.get('proxy', sec).box(e[0], 0, e[2], back ? 17 : len, H, back ? len : 17, [0, 0, 0]); for (const s of [0, len]) { const c0 = f.at(s, 0, 0), c1 = f.at(s, 0, -18), h0 = f.at(s, H, 0), h1 = f.at(s, H, -18), t = mul(st.tint, 0.7); const side = s ? new Face(c0[0], c0[2], c1[0], c1[2], 0, 0) : new Face(c1[0], c1[2], c0[0], c0[2], 0, 0), sd = Math.sign(q - p) * (s ? 1 : -1), ox = axis === 'z' ? 0 : (flip ? -1 : 1) * (s ? 1 : -1) * 0.03, oz = axis === 'z' ? (flip ? -1 : 1) * (s ? 1 : -1) * 0.03 : 0; void sd; for (let i = 0; i < floors; i++) for (let w2 = 0; w2 < 5; w2++) if (!r.chance(0.35)) { const u = pickWindow(r, false, 0.25), A = side.at(1.6 + w2 * 3.2, 4.8 + i * 3.4, 0), B2 = side.at(2.9 + w2 * 3.2, 6.8 + i * 3.4, 0); j.quad([A[0] + ox, A[1], A[2] + oz], [B2[0] + ox, A[1], B2[2] + oz], [B2[0] + ox, B2[1], B2[2] + oz], [A[0] + ox, B2[1], A[2] + oz], [u[0], u[1], u[2], u[1], u[2], u[3], u[0], u[3]], [0.9, 0.9, 0.9]); } if (s) m.quad(c0, c1, h1, h0, [0, 0, 9, 0, 9, H / 2, 0, H / 2], t); else m.quad(c1, c0, h0, h1, [0, 0, 9, 0, 9, H / 2, 0, H / 2], t); }
       p = q;
     }
   };

@@ -1,6 +1,6 @@
 # 05 · Metas de desempenho
 
-> Os números abaixo são **limites de projeto**, não resultados. Nada foi medido ainda, exceto o tamanho das bibliotecas. A etapa 2 valida ou corrige esta página com medições reais.
+> Os números abaixo são **limites de projeto**, não resultados. A etapa 2 mediu desenho e tamanho; quadros por segundo e memória em aparelhos reais ainda não foram medidos.
 
 ## O que o jogador deve sentir
 
@@ -130,4 +130,8 @@ Uma etapa só termina quando:
 
 | Data | Etapa | Aparelho | Nível | Quadros (média / 95%) | Chamadas | Observação |
 |---|---|---|---|---|---|---|
-| – | – | – | – | – | – | Nenhuma medição ainda |
+| 29/12/2026 | 2 | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 119 | 245 mil triângulos, a 2% do limite |
+| 29/12/2026 | 2 | O mesmo | Equilibrado | não medido | 164 | 457 mil triângulos |
+| 29/12/2026 | 2 | O mesmo | Cinema | não medido | 172 | 514 mil triângulos |
+
+Etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** quadros por segundo, memória, calor, tempo de carregamento em rede real.

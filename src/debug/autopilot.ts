@@ -1,7 +1,7 @@
 import { clamp, wrap } from '../core/math';
 import type { DriveInput } from '../vehicles/vehicle';
 /** Volta padrão pelo quarteirão, sempre igual. Serve ao teste de desempenho e aos testes automáticos. */
-export const LOOP: readonly (readonly [number, number])[] = [[-39.4, -14], [-39.9, -26], [-41.8, -36], [-41.8, -44], [-37, -52.4], [-26, -54.6], [18, -54.6], [31, -54.4], [38.4, -47], [38.9, -34], [38.9, 34], [38.6, 46], [30, 54.2], [18, 54.8], [-20, 54.8], [-31, 54.4], [-39.2, 47], [-39.6, 34], [-39.4, 8]];
+export const LOOP: readonly (readonly [number, number])[] = [[-39.4, -14], [-39.9, -26], [-41.8, -36], [-41.8, -44], [-38.6, -51.6], [-31, -54.6], [18, -54.6], [31, -54.8], [37, -53.4], [39.4, -47], [38.9, -34], [38.9, 34], [39.4, 47], [37, 53.4], [30, 54.8], [18, 54.9], [-20, 54.9], [-31, 54.8], [-37.4, 53.2], [-39.8, 46], [-39.6, 34], [-39.4, 8]];
 export class Autopilot {
   i = 0; laps = 0; constructor(private readonly cruise = 10.5) {}
   start(x: number, z: number): void { let d = 1e9; LOOP.forEach((p, i) => { const q = Math.hypot(p[0] - x, p[1] - z); if (q < d) { d = q; this.i = i; } }); }

@@ -73,31 +73,7 @@ for i in range(32):
     col.paste(c, (x0, y0)); emi.paste(e, (x0, y0))
 save(col, 'janelas_d', 88); save(emi, 'janelas_e', 88)
 
-# ---------- vitrines: 4 x 2 ----------
-SW, SH = 512, 384; v = Image.new('RGB', (SW * 4, SH * 2))
-tones = [(255, 206, 142), (235, 240, 230), (255, 178, 96), (255, 220, 170), (200, 226, 232), (255, 198, 130), (240, 232, 214), (255, 170, 90)]
-for i, w in enumerate(tones):
-    a = Image.new('RGB', (SW, SH)); d = ImageDraw.Draw(a)
-    for y in range(SH): k = .50 - .22 * y / SH; d.line((0, y, SW, y), fill=tuple(int(q * k) for q in w))
-    d.rectangle((0, SH * .80, SW, SH), fill=tuple(int(q * .17) for q in w))
-    for q in range(5): X = 50 + q * 104; d.ellipse((X - 15, 16, X + 15, 36), fill=(255, 250, 235))
-    kind = i % 4
-    if kind in (0, 1):  # prateleiras
-        for r in range(4):
-            y = 90 + r * 56; d.rectangle((14, y, SW - 14, y + 5), fill=tuple(int(q * .16) for q in w)); x = 18
-            while x < SW - 40: ww, hh = random.randint(9, 26), random.randint(20, 44); c = [random.randint(50, 190) for _ in range(3)]; d.rectangle((x, y - hh, x + ww, y), fill=tuple(int(c[j] * w[j] / 255 * .72) for j in range(3))); x += ww + random.randint(1, 5)
-    elif kind == 2:  # balcão e banquetas
-        d.rectangle((0, 210, SW, 226), fill=(96, 50, 24)); d.rectangle((0, 226, SW, 320), fill=(44, 24, 14)); d.rectangle((60, 66, SW - 60, 150), fill=(34, 24, 18))
-        for q in range(16): X = 72 + q * 23; d.rectangle((X, 92, X + 9, 138), fill=random.choice([(150, 88, 32), (70, 96, 60), (170, 130, 80), (110, 36, 26)]))
-        for q in range(5): X = 60 + q * 96; d.ellipse((X - 18, 240, X + 18, 250), fill=(20, 14, 12)); d.line((X, 250, X, 320), fill=(20, 14, 12), width=5); d.line((X, 0, X, 52), fill=(20, 14, 10), width=2); d.ellipse((X - 14, 46, X + 14, 72), fill=(255, 214, 140))
-    else:  # máquinas redondas (lavanderia)
-        for r in range(2):
-            for q in range(6): X, Y = 14 + q * 82, 100 + r * 104; d.rectangle((X, Y, X + 76, Y + 98), fill=(150, 152, 148)); d.ellipse((X + 14, Y + 24, X + 62, Y + 72), fill=(60, 64, 66)); d.ellipse((X + 21, Y + 31, X + 55, Y + 65), fill=(24, 30, 34))
-    if i in (1, 2, 5):
-        X = random.randint(140, 380); d.ellipse((X - 17, 130, X + 17, 172), fill=(18, 14, 12)); d.polygon([(X - 44, 330), (X - 36, 192), (X, 172), (X + 36, 192), (X + 44, 330)], fill=(18, 14, 12))
-    v.paste(a.filter(ImageFilter.GaussianBlur(2.4)), (i % 4 * SW, i // 4 * SH))
-save(v.resize((1536, 576), Image.LANCZOS), 'vitrines', 82)
-
+# vitrines: ver vitrines.py
 # ---------- placas: nomes inventados ----------
 SG = [('MERROW DELI', 'Oswald', (24, 58, 44), (240, 226, 190), 'CAFÉ · SANDWICHES · 24 HOURS'), ('Luna Laundry', 'Pacifico', (232, 226, 210), (36, 70, 104), 'WASH · DRY · FOLD'), ('KESTNER HARDWARE', 'BarlowCondensed', (150, 40, 26), (244, 236, 220), 'SINCE 1951'), ('The Low Tide', 'Lobster', (18, 20, 24), (236, 164, 72), 'BAR'),
       ('OAKUM BOOKS', 'PlayfairDisplay', (34, 38, 42), (222, 206, 170), 'USED & RARE'), ('Halcyon Coffee', 'AbrilFatface', (222, 212, 192), (44, 34, 28), ''), ('DOYEN & SON', 'PlayfairDisplay', (26, 22, 20), (206, 176, 112), 'TAILORS'), ('SILVERNAIL', 'BebasNeue', (196, 152, 34), (24, 22, 20), 'PAWN · GOLD · LOANS'),

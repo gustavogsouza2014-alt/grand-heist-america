@@ -39,7 +39,7 @@ export class MarcusView {
   }
   private get(c: Clip): AnimationAction { return this.act.get(c)!; }
   play(c: 'interagir', speed = 1): void { const a = this.get(c); a.reset(); a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); this.oneShot = a; }
-  setReflection(t: Texture | null): void { for (const m of this.mats) if (m.envMap !== t) { m.envMap = t; m.envMapIntensity = 0.9; } }
+  setReflection(t: Texture | null): void { for (const m of this.mats) if (m.envMap !== t) { m.envMap = t; m.envMapIntensity = m.name === 'pele' ? 2 : 1.35; } }
   bone(n: string): Bone | undefined { return this.bones.get(n); }
 
   update(dt: number, w: { speed: number; turn: number; crouch: boolean }, gaze: { yaw: number; pitch: number } | null): void {
@@ -52,6 +52,8 @@ export class MarcusView {
     if (moving > 0.4 && !this.seated && (Math.floor(before * 2) !== Math.floor(this.phase * 2))) this.onStep?.(run > 0.5); this.mixer.update(dt);
     // inclina o corpo na curva e olha para onde a câmera aponta
     this.lean = damp(this.lean, w.turn * run * 0.12, 6, dt); this.root.children[0]!.rotation.z = -this.lean; const g = gaze ?? { yaw: 0, pitch: 0 }; this.look.yaw = damp(this.look.yaw, clamp(g.yaw, -1.05, 1.05), 4.5, dt); this.look.pitch = damp(this.look.pitch, clamp(g.pitch, -0.35, 0.3), 4.5, dt);
+    // coluna mais ereta ao andar; a cabeça compensa e segue olhando para a frente
+    const up2 = moving * up * foot * (1 - run * 0.4) * 0.1; for (const b of ['spine001', 'spine002']) this.twist(b, 0, -up2); this.twist('neck', 0, up2);
     this.twist('neck', this.look.yaw * 0.38, this.look.pitch * 0.3); this.twist('head', this.look.yaw * 0.5, this.look.pitch * 0.6); if (this.seat > 0.01) this.sit();
   }
   /** Gira um osso no espaço do personagem, por cima da animação. */

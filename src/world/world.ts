@@ -15,7 +15,7 @@ const matrix = (s: Spot, k = 1): Matrix4 => new Matrix4().compose(new Vector3(s.
 
 export class World {
   readonly scene = new Scene(); readonly sun = new DirectionalLight('#ffb873', 7.5); readonly sunDir = new Vector3(); info!: StreetInfo;
-  private readonly detail: Mesh[] = []; private readonly lamps: PointLight[] = []; private readonly probes: { at: Vector3; tex: Texture }[] = []; private readonly dome = new Group(); private steam!: Points; private signals!: InstancedMesh; private phase = -1; private time = 0;
+  private readonly detail: Mesh[] = []; private readonly fine: Mesh[] = []; private fineRange = 90; private readonly lamps: PointLight[] = []; private readonly probes: { at: Vector3; tex: Texture }[] = []; private readonly dome = new Group(); private steam!: Points; private signals!: InstancedMesh; private phase = -1; private time = 0;
   constructor() { const a = (layout.sun.azimuth * Math.PI) / 180, e = (layout.sun.elevation * Math.PI) / 180; this.sunDir.set(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); this.scene.fog = new FogExp2('#77809a', 0.0042); }
 
   async build(as: Assets, physics: Physics): Promise<void> {
@@ -26,23 +26,23 @@ export class World {
       tijoloA: pbr(0, 0.92), tijoloB: pbr(1, 0.92, 0.8), tijoloC: pbr(2, 0.8), pedra: pbr(3, 0.88, 0.7), liso: new MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 }),
       janela: new MeshStandardMaterial({ map: jd, emissiveMap: je, emissive: new Color('#ffffff'), emissiveIntensity: 1.5, roughness: 0.09, metalness: 0.12, vertexColors: true, envMapIntensity: 1.5 }), vitrine: new MeshStandardMaterial({ map: vit, emissiveMap: vit, emissive: new Color('#ffffff'), emissiveIntensity: 1.9, roughness: 0.8, color: '#555555' }),
       placa: new MeshStandardMaterial({ map: pla, emissiveMap: pla, emissive: new Color('#ffd9a8'), emissiveIntensity: 0.5, roughness: 0.6 }), vidro: new MeshStandardMaterial({ color: '#0b1012', roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.2, envMapIntensity: 2.2, depthWrite: false }), aco: pbr(6, 0.55),
-      luz: new MeshBasicMaterial({ vertexColors: true, color: new Color(6, 6, 6) }), sombra: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), proxy: new MeshBasicMaterial({ colorWrite: false, depthWrite: false }),
+      luz: new MeshBasicMaterial({ vertexColors: true, color: new Color(6, 6, 6) }), sombra: new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), proxy: new MeshBasicMaterial({ colorWrite: false, depthWrite: false }), fino: new MeshStandardMaterial({ vertexColors: true, roughness: 0.66, metalness: 0.05 }),
     };
     const bins = new Map<string, Mesher>(), single = new Set<Bucket>(['placa', 'vidro', 'luz', 'aco', 'proxy', 'vitrine']);
-    const sink: Sink = { spots: { ac: [] }, get: (b, sec) => { const k = `${b}|${single.has(b) ? '*' : sec}`; let m = bins.get(k); if (!m) bins.set(k, (m = new Mesher())); return m; } };
+    const sink: Sink = { get: (b, sec) => { const k = `${b}|${single.has(b) ? '*' : sec}`; let m = bins.get(k); if (!m) bins.set(k, (m = new Mesher())); return m; } };
     for (const l of layout.lots) { buildLot(sink, l); const h = lotHeight(l) / 2; physics.box({ x: (l.x[0]! + l.x[1]!) / 2, y: h, z: (l.z[0]! + l.z[1]!) / 2, hx: (l.x[1]! - l.x[0]!) / 2, hy: h, hz: (l.z[1]! - l.z[0]!) / 2 }); }
     buildFar(sink, new Random(layout.seed)); this.skyline(sink);
     const sec = (x: number, z: number): string => `${x < -42 ? 'O' : x < 0 ? 'o' : x < 40 ? 'l' : 'L'}${z < -56 ? 'N' : z < 0 ? 'n' : z < 56 ? 's' : 'S'}`;
     const asphalt = new Mesher(), walk = new Mesher(), marks = new Mesher(true), shade = new Mesher(true), glow = new Mesher();
     this.info = buildStreet({ asphalt, walk, marks, shade, glow, liso: (x, z) => sink.get('liso', Math.abs(x) > 95 || Math.abs(z) > 100 ? 'longe' : sec(x, z)), light: sink.get('luz', '*') });
-    for (const [k, m] of bins) { if (!m.count) continue; const b = k.split('|')[0] as Bucket, mesh = new Mesh(m.geometry(), mats[b]); mesh.name = k; mesh.matrixAutoUpdate = false; mesh.receiveShadow = !['luz', 'proxy', 'vitrine', 'vidro'].includes(b); if (b === 'proxy') { mesh.castShadow = true; mesh.frustumCulled = false; } if (b === 'liso' && !k.endsWith('longe')) this.detail.push(mesh); if (b === 'vidro') mesh.renderOrder = 4; this.scene.add(mesh); }
+    for (const [k, m] of bins) { if (!m.count) continue; const b = k.split('|')[0] as Bucket, mesh = new Mesh(m.geometry(), mats[b]); mesh.name = k; mesh.matrixAutoUpdate = false; mesh.receiveShadow = !['luz', 'proxy', 'vitrine', 'vidro'].includes(b); if (b === 'proxy') { mesh.castShadow = true; mesh.frustumCulled = false; } if (b === 'liso' && !k.includes('|longe')) this.detail.push(mesh); if (b === 'fino') { this.detail.push(mesh); this.fine.push(mesh); } if (b === 'vidro') mesh.renderOrder = 4; this.scene.add(mesh); }
     const ground = (m: Mesher, mat: Material, order = 0): Mesh => { const g = new Mesh(m.geometry(), mat); g.receiveShadow = true; g.renderOrder = order; g.matrixAutoUpdate = false; this.scene.add(g); return g; };
     ground(asphalt, pbr(4, 0.74, 0.8)); ground(walk, pbr(5, 0.86, 0.8)); ground(shade, mats.sombra, 1);
     ground(marks, new MeshStandardMaterial({ map: mar, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 2);
     ground(glow, new MeshBasicMaterial({ map: mar, vertexColors: true, color: new Color(0.42, 0.40, 0.38), blending: AdditiveBlending, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 3).receiveShadow = false;
     // colisões do chão e do mobiliário
     physics.box({ x: 0, y: -0.5, z: 0, hx: 300, hy: 0.5, hz: 300, friction: 1 }); for (const s of this.info.solids) physics.box(s); for (const p of this.info.posts) physics.post(p.x, 0, p.z, p.r, p.h);
-    await Promise.all([...(['hidrante', 'lixeira', 'caixa_eletrica', 'papelao'] as const).map((n) => this.scatter(as, n, this.info.props[n], { hidrante: 0.78, lixeira: 0.84, caixa_eletrica: 1.35, papelao: 0.42 }[n])), this.scatter(as, 'ar_condicionado', sink.spots.ac.map((a) => ({ x: a[0]!, y: a[1]!, z: a[2]!, yaw: a[3]! })), 0.46)]);
+    await Promise.all((['hidrante', 'lixeira', 'caixa_eletrica', 'papelao'] as const).map((n) => this.scatter(as, n, this.info.props[n], { hidrante: 0.78, lixeira: 0.84, caixa_eletrica: 1.35, papelao: 0.42 }[n])));
     this.trees(); this.buildSignals(); this.buildSteam(); this.sky(ceu); this.lights();
   }
   private skyline(k: Sink): void {
@@ -52,7 +52,7 @@ export class World {
     tower(-128, -196, 30, 17, 212, 0.35); const g = k.get('luz', '*'); g.box(-128, 212, -196, 30.4, 5, 17.4, [0.05, 0.16, 0.155]);
   }
   private async scatter(as: Assets, name: string, spots: Spot[], height: number): Promise<void> {
-    if (!spots.length) return; const { scene } = await as.model(name); scene.updateMatrixWorld(true); const m = first(scene); if (!m) return; const g = m.geometry.clone().applyMatrix4(m.matrixWorld) as BufferGeometry; g.computeBoundingBox(); const b = g.boundingBox!, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, name === 'ar_condicionado' ? -b.max.z + 0.3 / k : -(b.min.z + b.max.z) / 2);
+    if (!spots.length) return; const { scene } = await as.model(name); scene.updateMatrixWorld(true); const m = first(scene); if (!m) return; const g = m.geometry.clone().applyMatrix4(m.matrixWorld) as BufferGeometry; g.computeBoundingBox(); const b = g.boundingBox!, k = height / (b.max.y - b.min.y); g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     const i = new InstancedMesh(g, m.material, spots.length); spots.forEach((s, n) => i.setMatrixAt(n, matrix(s, k))); i.castShadow = i.receiveShadow = true; i.computeBoundingSphere(); i.name = name; this.detail.push(i); this.scene.add(i);
   }
   private trees(): void { const t = new Mesher(); buildTree(t); const i = new InstancedMesh(t.geometry(), new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), this.info.trees.length); const r = new Random(5); this.info.trees.forEach((s, n) => i.setMatrixAt(n, matrix(s, r.range(0.8, 1.08)))); i.computeBoundingSphere(); i.name = 'arvores'; this.detail.push(i); this.scene.add(i); }
@@ -76,9 +76,9 @@ export class World {
     for (const [x, z] of [[w, -28], [w, 2], [w, 30], [w, s], [0, s], [e, s], [e, 0], [e, n], [0, n], [w, n]] as const) this.probes.push({ at: new Vector3(x, y, z), tex: b.probe(this.scene, new Vector3(x, y, z), size) }); hide.forEach((o, i) => (o.visible = was[i]!));
   }
   reflection(at: Vector3): Texture | null { let best: Texture | null = null, d = 1e9; for (const p of this.probes) { const q = p.at.distanceToSquared(at); if (q < d) { d = q; best = p.tex; } } return best; }
-  apply(t: TierSpec): void { const s = this.sun.shadow; if (s.mapSize.x !== t.shadow) { s.mapSize.set(t.shadow, t.shadow / 2); s.map?.dispose(); s.map = null; } for (const m of this.detail) m.castShadow = t.detailShadows; this.lamps.forEach((l, i) => (l.visible = i < t.lamps)); }
+  apply(t: TierSpec): void { const s = this.sun.shadow; if (s.mapSize.x !== t.shadow) { s.mapSize.set(t.shadow, t.shadow / 2); s.map?.dispose(); s.map = null; } for (const m of this.detail) m.castShadow = t.detailShadows; this.lamps.forEach((l, i) => (l.visible = i < t.lamps)); this.fineRange = t.fine; }
   update(dt: number, focus: Vector3): void {
-    this.time += dt; this.paintSignals(this.time); this.animateSteam(); this.dome.position.set(focus.x, 0, focus.z);
+    this.time += dt; this.paintSignals(this.time); this.animateSteam(); this.dome.position.set(focus.x, 0, focus.z); for (const m of this.fine) { const b = m.geometry.boundingBox!; m.visible = Math.hypot(Math.max(b.min.x - focus.x, 0, focus.x - b.max.x), Math.max(b.min.z - focus.z, 0, focus.z - b.max.z)) < this.fineRange; }
     // as poucas luzes reais acompanham os postes mais próximos e somem antes de trocar de lugar
     const near = this.info.lamps.map((l) => ({ l, d: Math.hypot(l.x - focus.x, l.z - focus.z) })).sort((a, b) => a.d - b.d), n = this.lamps.filter((l) => l.visible).length, edge = near[n]?.d ?? 30;
     this.lamps.forEach((p, i) => { const q = near[i]; if (!q || !p.visible) return; p.position.set(q.l.x, q.l.y, q.l.z); p.intensity = 95 * Math.min(1, Math.max(0, (edge - q.d) / 4)) * (q.l.y < 4 ? 0.22 : 1); });
@@ -88,6 +88,8 @@ function first(o: Object3D): Mesh | null { let m: Mesh | null = null; o.traverse
 function canvasTex(draw: (c: CanvasRenderingContext2D) => void): Texture { const c = document.createElement('canvas'); c.width = c.height = 64; draw(c.getContext('2d')!); return new CanvasTexture(c); }
 export function puffTexture(): Texture { return canvasTex((c) => { const g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }); }
 function roundTexture(): Texture { return canvasTex((c) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(32, 32, 27, 0, 7); c.fill(); }); }
+/** Sombra de contato em forma de carro: retângulo de cantos macios. */
+export function carShadeTexture(): Texture { return canvasTex((c) => { const d = c.createImageData(64, 64); for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const u = Math.abs(x - 31.5) / 32, v = Math.abs(y - 31.5) / 32, e = Math.max(0, 1 - Math.hypot(Math.max(0, u - 0.5) / 0.5, Math.max(0, v - 0.68) / 0.32)); d.data[(y * 64 + x) * 4 + 3] = 255 * e * e * (3 - 2 * e); } c.putImageData(d, 0, 0); }); }
 /** Junta as peças de um modelo em poucas malhas: pintura, resto opaco e vidro. */
 export function bake(root: Object3D, include: (name: string) => boolean, extra: { name: string; at: Matrix4 }[] = []): { paint: BufferGeometry; rest: BufferGeometry; glass: BufferGeometry } {
   root.updateMatrixWorld(true); const out: Record<'paint' | 'rest' | 'glass', BufferGeometry[]> = { paint: [], rest: [], glass: [] };
