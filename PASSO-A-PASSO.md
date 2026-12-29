@@ -23,6 +23,7 @@
 Atue como diretor de um estúdio de jogos. Vamos criar "Grand Heist America", jogo 3D de mundo aberto em terceira pessoa para navegador, com Three.js, TypeScript e Vite. Tom: thriller de crime adulto, sério e cinematográfico. Cenário: Nova York, porto de Nova Jersey e interior.
 Protagonistas alternáveis: Marcus Reed, 36, ex-motorista de carro-forte preso por um assalto de US$ 40 milhões que não cometeu; e Elena Cruz, 33, ex-investigadora federal. Vilão: Victor Hale, 58, dono da empresa de segurança que planejou o assalto. Há um traidor na equipe.
 Tudo original: não copie nomes, personagens, missões, mapas, logos, interface ou músicas da Rockstar, nem use marcas reais.
+Leia FERRAMENTAS.md e use as ferramentas já instaladas: Jolt Physics para física, Recast Navigation para os caminhos de pessoas e polícia, meshoptimizer para deixar os modelos leves, FastNoise Lite para o relevo e Effekseer para os efeitos.
 Antes de programar, escreva em docs/ o documento de design, a história em três atos, a direção de arte, a arquitetura e as metas de desempenho. Salve no GitHub e me mostre um resumo em português simples.
 ```
 
