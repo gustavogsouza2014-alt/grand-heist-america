@@ -56,9 +56,17 @@ O jogador pede a troca e ouve o rádio ou telefone do parceiro. A câmera encont
 
 ## O mundo
 
-> **Construído até aqui:** Manhattan, uma ilha de cerca de **0,7 × 1,7 km**, com 10 avenidas, 16 ruas e três bairros: Alto Norte (tijolo baixo), Centro e Distrito Financeiro (torres). As duas pontes existem, mas estão fechadas por obras até a região do outro lado ficar pronta. O túnel chega com o porto.
+> **Construído até aqui:** as cinco regiões, em um mundo de cerca de **3,2 × 1,9 km**, com uns 50 km de ruas e estradas. Ainda sem pedestres nem trânsito, que chegam na etapa 5.
+>
+> - **Manhattan** (0,7 × 1,7 km): Alto Norte, Centro e Distrito Financeiro.
+> - **Brooklyn:** sobrados de tijolo com escadas na calçada, Praça Linden, Moinho Kessler e os píeres de Ferry Row.
+> - **Queens:** casas geminadas, oficinas e a linha elevada da Estação Meridian.
+> - **Porto de Nova Jersey:** pátio de contêineres, galpões, navio atracado e o Guindaste 9.
+> - **Interior:** relevo de verdade, a vila de Alder, posto, lanchonete, fazendas, represa e o portão de Hale. É sempre noite.
+>
+> **Ligações:** Ponte dos Arcos e Ponte do Meridiano (Manhattan ao Brooklyn e ao Queens), ponte do canal (Brooklyn ao Queens), Túnel do Rio Oeste (Manhattan ao porto), Rodovia 31 (porto a Alder) e Ponte de Alder (interior a Manhattan). Todas abertas nos dois sentidos.
 
-Mapa condensado de cerca de **3,6 × 2,6 km**, ou uns dois minutos de carro de ponta a ponta. A geografia é própria: respeita a ideia de cada lugar, sem copiar o traçado real.
+Mapa condensado: uns três minutos de carro de ponta a ponta. A geografia é própria: respeita a ideia de cada lugar, sem copiar o traçado real.
 
 ```
       NORTE

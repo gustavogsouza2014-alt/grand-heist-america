@@ -5,6 +5,7 @@ import { Autopilot, GRAND, TOUR } from '../../src/debug/autopilot';
 import { Physics } from '../../src/physics/physics';
 import { Vehicle } from '../../src/vehicles/vehicle';
 import { grids, heightAt, linkAt, onRoad, places, whereIs } from '../../src/world/atlas';
+import { blankAir, blend, weights } from '../../src/world/climate';
 import { blocks, DISTRICT, manhattan, SHORE, X, Z } from '../../src/world/city';
 import { collideStretch, links, on, stretches, tunnel } from '../../src/world/crossings';
 import { furniture } from '../../src/world/furniture';
@@ -83,6 +84,9 @@ describe('regiões novas', () => {
   it('a emenda entre rua e ponte não tem degrau', () => { for (const l of links) for (const p of [l.pts[0]!, l.pts.at(-1)!]) { const g = grids.find((q) => q.contains(p[0], p[2], 1)); if (g) expect(p[1], l.id).toBeCloseTo(0, 6); } expect(Math.min(...tunnel.pts.map((p) => p[1]))).toBeLessThan(WATER_Y - 6); });
   it('o relevo não atravessa a pista e as construções do interior tocam o chão', () => { const bad: string[] = []; for (const l of links) { if (l.region !== 'interior' || l.id === 'ponte_alder') continue; for (let i = 0; i < l.pts.length - 1; i++) for (const o of [-l.w / 2, 0, l.w / 2]) { const p = on(l, i, o), y = landY(p[0], p[2]); if (y !== null && y > p[1] - 0.02) bad.push(`${l.id} ${p.map((v) => v.toFixed(1))}: ${y.toFixed(2)}`); } } for (const c of chunks) for (const p of c.parts) { if (p.t === 'poste' || p.t === 'cerca' || p.t === 'trapiche' || p.t === 'placa' || p.t === 'portao') continue; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { const x = (a * p.w) / 2, z = (b * p.d) / 2, s = Math.sin(p.yaw), k = Math.cos(p.yaw), y = landY(p.x + x * k + z * s, p.z - x * s + z * k); if (y !== null && Number.isFinite(p.y) && (y > p.y! + 0.25 || y < p.y! - (['casa', 'loja', 'silo'].includes(p.t) ? 1.2 : 0.7))) bad.push(`${p.t} ${p.x.toFixed(0)},${p.z.toFixed(0)}: chão ${y.toFixed(2)}, piso ${p.y!.toFixed(2)}`); } } expect(bad.slice(0, 30)).toEqual([]); });
   it('todo lugar do mapa tem nome de rua por perto', () => { for (const p of places) expect(whereIs(p.x, p.z) ?? 'cruzamento', p.name).toBeTruthy(); expect(all.length).toBeGreaterThan(200); expect(linkAt(-600, 322)!.link.id).toBe('tunel'); });
+});
+describe('ar das regiões', () => {
+  it('o clima muda aos poucos: nada de noite virar dia de repente', () => { const A = blankAir(); for (const l of links) { let was = NaN; for (let i = 0; i < l.pts.length; i++) { const p = l.pts[i]!; blend(A, p[0], p[2], 0); const step = i ? Math.hypot(p[0] - l.pts[i - 1]![0], p[2] - l.pts[i - 1]![2]) : 1; if (i) expect(Math.abs(A.night - was) / step, `${l.id} ${p[0].toFixed(0)}`).toBeLessThan(0.0085); was = A.night; } } blend(A, 40, 0, 0); expect(A.night).toBe(0); expect(weights(40, 0).length).toBe(1); });
 });
 describe('batidas nas ligações', () => {
   it('a 110 km/h ninguém atravessa mureta de ponte, parede de túnel nem limite do mundo', async () => {

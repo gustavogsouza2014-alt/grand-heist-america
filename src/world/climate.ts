@@ -13,9 +13,9 @@ export const AIR: Record<RegionId, Air> = {
   porto: air('#646c72', 0.0082, '#d3bfa8', 3.1, [0.5, 0.47, 0.44], 0.5, 1.15, 0.35, [1.1, 0.95, 0.8]),
   interior: air('#1b2638', 0.0040, '#86a2d8', 2.3, [0.10, 0.145, 0.27], 0.42, 1.15, 1, [1.5, 1.6, 1.8]),
 };
-const zones = [...grids.map((g) => ({ id: g.id, r: g.shore })), { id: 'interior' as RegionId, r: LAND }], REACH = 220;
-/** Peso de cada região num ponto. A soma é sempre 1. */
-export function weights(x: number, z: number): { id: RegionId; w: number }[] { const l = zones.map((q) => ({ id: q.id, d: rectDistance(q.r, x, z), w: 0 })); let sum = 0; for (const q of l) { q.w = Math.max(0, 1 - q.d / REACH) ** 1.5; sum += q.w; } if (sum < 1e-6) { l.sort((a, b) => a.d - b.d); return [{ id: l[0]!.id, w: 1 }]; } return l.filter((q) => q.w > 0).map((q) => ({ id: q.id, w: q.w / sum })); }
+const zones = [...grids.map((g) => ({ id: g.id, r: g.shore })), { id: 'interior' as RegionId, r: LAND }], SOFT = 60, CUT = 1 / 500 ** 2;
+/** Peso de cada região num ponto. A soma é sempre 1, e a troca ocupa a travessia inteira. */
+export function weights(x: number, z: number): { id: RegionId; w: number }[] { const l = zones.map((q) => ({ id: q.id, d: rectDistance(q.r, x, z), w: 0 })); let sum = 0; for (const q of l) { q.w = Math.max(0, 1 / (q.d + SOFT) ** 2 - CUT); sum += q.w; } if (sum < 1e-9) { l.sort((a, b) => a.d - b.d); return [{ id: l[0]!.id, w: 1 }]; } return l.filter((q) => q.w > 0).map((q) => ({ id: q.id, w: q.w / sum })); }
 const UNDER = { fog: new Color('#5a4630'), density: 0.0062 };
 /** Mistura o ar do ponto em `out`. `roof`: quanto o túnel cobre. */
 export function blend(out: Air, x: number, z: number, roof: number): Air {

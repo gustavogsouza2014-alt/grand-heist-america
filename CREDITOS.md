@@ -36,8 +36,8 @@ Barlow e Barlow Condensed (The Barlow Project Authors) vão junto com o jogo; a 
 
 ## Programas
 
-Three.js (MIT), Rapier (Apache 2.0) e o leitor de modelos do meshoptimizer (MIT).
+Three.js (MIT), Rapier (Apache 2.0), FastNoise Lite (MIT) e o leitor de modelos do meshoptimizer (MIT).
 
 ## Feito para este jogo
 
-O sedã Calder Norte, o quarteirão, as fachadas, as placas, as vitrines, a interface e todos os sons, gerados por código. As lojas são inventadas; os nomes **ainda não foram verificados** em registros de marca.
+O sedã Calder Norte, as cinco regiões do mundo, pontes e túnel, as fachadas, as placas, as vitrines, a interface e todos os sons, gerados por código. As lojas são inventadas; os nomes **ainda não foram verificados** em registros de marca.

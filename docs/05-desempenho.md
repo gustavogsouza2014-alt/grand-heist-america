@@ -143,6 +143,9 @@ Uma etapa só termina quando:
 | 29/12/2026 | 3, Manhattan | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 146 | 245 a 247 mil triângulos, a 1% do limite |
 | 29/12/2026 | 3, Manhattan | O mesmo | Equilibrado | não medido | 193 | 488 mil triângulos |
 | 29/12/2026 | 3, Manhattan | O mesmo | Cinema | não medido | 207 | 510 mil triângulos |
+| 29/12/2026 | 3, mundo completo | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 147 | até 232 mil triângulos |
+| 29/12/2026 | 3, mundo completo | O mesmo | Equilibrado | não medido | 197 | até 488 mil triângulos |
+| 29/12/2026 | 3, mundo completo | O mesmo | Cinema | não medido | 211 | até 511 mil triângulos |
 
 No ambiente do Claude, etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** memória, calor, tempo de carregamento em rede real.
 
@@ -155,6 +158,24 @@ Os números da tabela são os máximos da mesma volta de carro da etapa 2. Em 12
 - **Não medidos:** quadros por segundo, memória e calor em aparelho real. O Cinema ficou 18% acima da etapa 2 em chamadas (207 contra 175), por isso o teste no iPhone precisa ser refeito.
 - O "Teste de desempenho" do menu agora dura 60 s e atravessa bairros, para medir também o carregamento.
 - O Essencial está no limite de triângulos: as próximas regiões não podem somar nada a ele sem cortar antes.
+
+### Etapa 3, regiões 2 a 5 e ligações
+
+Medido em 25 pontos fora de Manhattan. Cada número é o maior encontrado, chamadas / triângulos:
+
+| Região | Essencial | Equilibrado | Cinema |
+|---|---|---|---|
+| Brooklyn | 82 / 163 mil | 118 / 321 mil | 143 / 355 mil |
+| Queens | 91 / 183 mil | 124 / 301 mil | 124 / 309 mil |
+| Porto | 106 / 206 mil | 141 / 421 mil | 143 / 421 mil |
+| Interior | **147** / 200 mil | 193 / 274 mil | 196 / 302 mil |
+| Pontes e túnel | 87 / 114 mil | 114 / 171 mil | 114 / 171 mil |
+
+- **O ponto mais pesado do jogo continua sendo Manhattan.** O teste de 60 s do menu passa só por ela.
+- O interior, no Essencial, está a 2% do limite de chamadas. As próximas etapas precisam cortar antes de somar ali.
+- **Carregamento:** sete viagens de carro entre regiões, a cerca de 60 km/h, só no processador deste ambiente: 99% dos quadros com menos de 3 ms de trabalho e pior caso de 7,5 ms. Nenhum trecho apareceu com atraso.
+- **Colisões:** as sete viagens terminaram sem bater, cair ou capotar. A 110 km/h, nenhum carro atravessou mureta de ponte ou parede de túnel. Quem cai na água volta para a rua em todas as regiões.
+- **Não medidos:** quadros por segundo, memória, calor e tempo de carregamento em aparelho real.
 
 ### Primeiro teste em aparelho real
 
