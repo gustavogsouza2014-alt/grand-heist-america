@@ -55,15 +55,15 @@ A lista veio do `FERRAMENTAS.md`, no ramo `ferramentas-do-video`. Esse ramo é s
 |---|---|---|---|
 | Rapier | Física | Etapa 2 | Em uso |
 | meshoptimizer | Modelos com menos triângulos, versões "meio" e "longe", arquivos menores | Etapa 2 | Em uso: `tools/otimizar.mjs` prepara os modelos; o jogo só leva o leitor, que já vem no Three.js |
-| FastNoise Lite | Relevo da área rural | Etapa 3 | Planejada, **não instalada** |
+| FastNoise Lite 1.1.1 | Relevo da área rural | Etapa 3 | **Em uso** desde a etapa 3 |
 | Recast Navigation | Caminhos de pedestres e polícia; depois, de inimigos em combate e interiores | Etapas 5 e 6 | Planejada, **não instalada** |
 | Effekseer | Explosões, fumaça e faíscas | – | Testada em 29/12/2026, **não adotada** |
 | Jolt Physics | Física | – | **Recusada**: faz o mesmo que o Rapier e obrigaria a refazer a condução |
 
-Peso das planejadas, compactado: FastNoise Lite 1.1.1, 23 KB; Recast Navigation 0.44, cerca de 257 KB na versão com tudo embutido. As duas usam licença MIT.
+Peso compactado: FastNoise Lite 1.1.1, 23 KB; planejada: Recast Navigation 0.44, cerca de 257 KB na versão com tudo embutido. As duas usam licença MIT.
 
 **Como cada uma entra**
-- **FastNoise Lite** roda em `tools/`, com a semente fixa do mapa, e grava as alturas prontas nos blocos. O jogo não calcula relevo; imagem e física leem as mesmas alturas. Assim ela nem precisa ir no download.
+- **FastNoise Lite** roda no próprio aparelho, com a semente fixa do mapa, um pedaço de relevo por vez. Imagem e física leem as mesmas alturas. (O plano era gravar as alturas em `tools/`; calcular na hora custa poucos milissegundos por pedaço e poupa download.)
 - **Recast Navigation** calcula a malha de caminhos em `tools/`, um pedaço por bloco. O jogo leva só a parte que consulta caminhos. Portas e carros parados entram como obstáculos. Na etapa 5, medir no celular o custo com a rua cheia.
 
 ### Teste do Effekseer
@@ -135,15 +135,30 @@ A física começa na linha principal. Só vai para um worker se passar do limite
 
 ## Mundo por partes
 
-- Blocos de **128 × 128 m**, gerados por `tools/` a partir de dados e de uma semente fixa. O mapa é sempre o mesmo.
-- Cada bloco tem três versões: **perto** (completa), **meio** (simplificada, sem física) e **longe** (silhueta).
-- Relevo da área rural gerado com FastNoise Lite, em `tools/` (etapa 3).
-- Prioridade pela direção e velocidade do jogador. A 200 km/h, um bloco é cruzado em 2,3 s; portanto deve ficar pronto em até 1,5 s.
-- Montagem em fatias de até 2 ms por quadro para não travar.
-- Descarregar só além de uma margem, evitando carregar e descarregar em vaivém.
-- Se faltar um bloco à frente, a colisão simples do chão, sempre carregada, impede quedas.
-- Pontes, túnel e rodovias escondem a troca entre regiões.
-- Peças repetidas são desenhadas em grupo. Arquivos são reunidos em pacotes por região para respeitar os lotes de envio.
+Como está feito na etapa 3, com as cinco regiões.
+
+- **O mapa são regras, não arquivos.** Ruas, quadras, lugares e uma semente fixa; o prédio é montado no próprio aparelho. O mapa é sempre o mesmo e quase não aumenta o download. (O plano era gerar os blocos em `tools/`.)
+
+| Arquivo em `src/world/` | Guarda |
+|---|---|
+| `grid.ts` | O que é uma região de quadras: ruas, quadras, orla, entradas |
+| `city.ts`, `brooklyn.ts`, `queens.ts`, `porto.ts` | As quatro regiões de quadras e suas construções |
+| `terrain.ts`, `interior.ts`, `land.ts` | Relevo, estradas, vila, fazendas e mata |
+| `link.ts`, `crossings.ts` | Pontes, túnel e estradas |
+| `climate.ts` | Céu, neblina, sol ou lua de cada região e a mistura entre elas |
+| `atlas.ts` | Junta tudo: onde fica cada lugar, nome da rua, altura da pista |
+| `stream.ts` | Carrega e descarrega em volta do jogador |
+
+- **Peças de longe:** setor de ruas (forma dos prédios, janelas, calçadas), trecho de ponte ou estrada (cerca de 96 m) e pedaço de relevo. Existem até 430 m (320 m no Essencial) e somem 90 m depois disso.
+- **Peças de perto:** fachada com relevo, vitrines, escadas, meio-fio, capim. O alcance muda com o nível: 22 m no Essencial, 80 no Equilibrado, 100 no Cinema.
+- **Colisão:** entra a 90 m do jogador e sai a 120 m. A borda das ilhas e o limite do mundo são permanentes. O chão em volta do carro do jogador também fica carregado, mesmo com o jogador longe.
+- **Montagem em fatias** com meta de 2,5 ms por quadro, da peça mais próxima para a mais distante, olhando 2,2 s à frente na direção do movimento. Uma fatia isolada pode passar da meta; os números estão no documento 05. Não há tela de carregamento entre regiões.
+- **Relevo:** o FastNoise Lite dá a forma dos morros; estradas e terrenos das casas são nivelados por cima. Rampa de no máximo 7,8%, e os cruzamentos são planos.
+- **Clima:** a mistura entre duas regiões ocupa a travessia inteira. Um teste garante que a noite não vira dia de repente.
+- **Móveis de rua e carros parados são reaproveitados:** os que ficam para trás reaparecem adiante. Nada surge em cima do carro do jogador.
+- Quem cai na água volta para a rua ou estrada mais próxima, em qualquer região.
+- Peças repetidas são desenhadas em grupo, inclusive as quatro rodas do carro.
+- **Rotas:** `route.ts` acha o caminho por ruas, pontes, túnel e estradas; `nav.ts` recalcula quando o jogador sai dele. Minimapa e mapa grande (`src/ui/map.ts`) desenham os mesmos dados do mundo, por isso nunca discordam dele.
 
 ## Veículos
 

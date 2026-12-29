@@ -1,0 +1,1 @@
+declare module 'fastnoise-lite' { export default class FastNoiseLite { constructor(seed?: number); SetNoiseType(t: string): void; SetFractalType(t: string): void; SetFractalOctaves(n: number): void; SetFrequency(f: number): void; GetNoise(x: number, y: number): number; } }

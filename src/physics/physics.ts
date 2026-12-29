@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 export type Rapier = typeof RAPIER;
 /** Grupos: quem é (16 bits altos) e com quem colide (16 bits baixos). */
 export const GROUP = { world: 0x0001_ffff, car: 0x0002_ffff, person: 0x0004_0018, light: 0x0008_ffff, heavy: 0x0010_ffff, ray: 0xffff_0001, rayCar: 0xffff_0013, camera: 0xffff_0003 } as const;
-export interface BoxCollider { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number; friction?: number }
+export interface BoxCollider { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw?: number; /** Inclinação para a frente, em torno do próprio eixo x. */ pitch?: number; friction?: number }
 
 export class Physics {
   readonly world: RAPIER.World;
@@ -10,10 +10,12 @@ export class Physics {
   private constructor() { this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = 1 / 60; this.events = new RAPIER.EventQueue(true); }
   static async create(): Promise<Physics> { await RAPIER.init(); return new Physics(); }
   box(b: BoxCollider): RAPIER.Collider {
-    const y = b.yaw ?? 0;
-    return this.world.createCollider(RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation({ x: 0, y: Math.sin(y / 2), z: 0, w: Math.cos(y / 2) }).setFriction(b.friction ?? 0.6).setCollisionGroups(GROUP.world));
+    const y = (b.yaw ?? 0) / 2, p = (b.pitch ?? 0) / 2;
+    return this.world.createCollider(RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation({ x: Math.cos(y) * Math.sin(p), y: Math.sin(y) * Math.cos(p), z: -Math.sin(y) * Math.sin(p), w: Math.cos(y) * Math.cos(p) }).setFriction(b.friction ?? 0.6).setCollisionGroups(GROUP.world));
   }
   post(x: number, y: number, z: number, r: number, h: number): RAPIER.Collider { return this.world.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(x, y + h / 2, z).setCollisionGroups(GROUP.world)); }
+  /** Piso inclinado ou relevo, por triângulos. */
+  mesh(v: Float32Array, ix: Uint32Array, friction = 1): RAPIER.Collider { return this.world.createCollider(RAPIER.ColliderDesc.trimesh(v, ix).setFriction(friction).setCollisionGroups(GROUP.world)); }
   step(): void { this.world.step(this.events); }
   /** Altura do piso sob um círculo pequeno, procurando de `top` para baixo. Nulo se não houver chão até `reach`. */
   groundAt(x: number, z: number, top: number, reach: number, r = 0.13, ignore?: RAPIER.RigidBody): number | null {
