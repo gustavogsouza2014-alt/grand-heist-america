@@ -36,7 +36,7 @@ Barlow e Barlow Condensed (The Barlow Project Authors) vão junto com o jogo; a 
 
 ## Programas
 
-Three.js (MIT) e Rapier (Apache 2.0).
+Three.js (MIT), Rapier (Apache 2.0) e o leitor de modelos do meshoptimizer (MIT).
 
 ## Feito para este jogo
 
