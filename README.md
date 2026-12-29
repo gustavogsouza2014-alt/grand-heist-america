@@ -2,7 +2,7 @@
 
 Jogo 3D de mundo aberto em terceira pessoa para navegador: um thriller de crime original, ambientado em Nova York, no porto de Nova Jersey e no interior.
 
-**Situação:** etapa 2, um quarteirão de Manhattan jogável com Marcus e um carro.
+**Situação:** etapa 2 concluída, um quarteirão de Manhattan jogável com Marcus e um carro.
 
 ![Marcus na calçada](docs/imagens/etapa-2-a-pe.jpg)
 

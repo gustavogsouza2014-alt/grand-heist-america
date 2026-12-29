@@ -17,10 +17,10 @@ As etapas são as do [PASSO-A-PASSO](../PASSO-A-PASSO.md). Atualize esta tabela 
 | Etapa | Entrega | Situação |
 |---|---|---|
 | 1 | Documentos | Concluída e aprovada em 29/12/2026 |
-| 2 | Primeiro quarteirão | Pronta; falta o teste do diretor em aparelhos reais |
+| 2 | Primeiro quarteirão | Concluída e aprovada em 29/12/2026, após teste em iPhone. Falta o teste de 10 minutos |
 | 3 | Mundo | Não iniciada |
-| 4 | Veículos | Não iniciada |
-| 5 | População e polícia | Não iniciada |
+| 4 | Veículos | Não iniciada. Incluir: lataria que amassa e porta-malas que abre |
+| 5 | População e polícia | Não iniciada. Incluir: pedestres e pessoas que reagem às batidas |
 | 6 | Ação e troca de protagonista | Não iniciada |
 | 7 | História | Não iniciada |
 | 8 | Economia e atividades | Não iniciada |

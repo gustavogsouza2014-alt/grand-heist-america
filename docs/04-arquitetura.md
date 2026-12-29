@@ -12,7 +12,7 @@
    - Áudio em MP3 ou WAV; imagens em PNG, JPEG ou WebP para poder compartilhar fora da organização.
 3. Uma pessoa sem equipe técnica vai conduzir o projeto. Menos peças é melhor.
 
-**Situação na etapa 2:** o jogo foi enviado para um artifact privado. Esse ambiente ainda não foi testado por dentro: o relatório do "Teste de desempenho", no menu Opções, mostra se WebAssembly, WebGPU, controle e captura do mouse funcionam no aparelho.
+**Situação na etapa 2:** o jogo roda em um artifact privado. No aplicativo do Claude para iPhone (iOS 18.7), WebAssembly, controle e dados locais estão disponíveis; tela cheia e captura do mouse, não. O relatório vem do "Teste de desempenho", no menu Opções; os números estão no [documento 05](05-desempenho.md).
 
 **Problema conhecido, a resolver antes da etapa 11:** o artifact serve `.glb` como download, e **visitantes de um link público não recebem esses arquivos**. O dono recebe. Saída provável: embutir os modelos em arquivos `.js`.
 
@@ -149,6 +149,8 @@ A física começa na linha principal. Só vai para um worker se passar do limite
 
 Quatro raios de suspensão (dois nas motos, com equilíbrio assistido) sobre um corpo rígido. Cada veículo é um arquivo de dados: massa, centro de massa, potência, marchas, aderência, freio, suspensão e **carga**. A carga soma massa e altera o centro de massa de verdade: a pista da história sai do mesmo cálculo. A lancha usa flutuação em quatro pontos.
 
+**Pedido do diretor para a etapa 4:** lataria que amassa onde bateu e porta-malas que abre e fecha ao carregar.
+
 Trânsito distante segue trilhos sem física; ganha física completa ao chegar perto ou sofrer contato.
 
 ## Inteligência
@@ -162,6 +164,7 @@ Trânsito distante segue trilhos sem física; ganha física completa ao chegar p
 - Decisões por estados simples e legíveis, com motivo registrado para depuração.
 - **Percepção única:** todo fato (`viu`, `ouviu`, `recebeu pelo rádio`) tem origem, local, hora e certeza. Polícia e inimigos só usam esses fatos; não podem consultar a posição do jogador diretamente.
 - A descrição policial é um objeto: roupa, veículo, placa, região e idade da informação.
+- **Pedido do diretor para a etapa 5:** pessoas que reagem às batidas. Os pedestres também ficam para essa etapa.
 - Caminhos: grafo de ruas para o trânsito; malha do Recast Navigation para quem anda a pé, na rua (etapa 5), em combate e em interiores (etapa 6).
 
 ## Missões
@@ -228,6 +231,6 @@ Modo de depuração em `#debug`, porque o artifact não aceita parâmetros no en
 - **Ações com atraso** (carga, som da porta) usam o tempo do jogo: param na pausa e somem ao recomeçar.
 - **Mouse:** se a página não deixar prender o ponteiro, ele gira a câmera solto, e as bordas da tela continuam o giro.
 - **Tela no celular:** se a moldura da página ficar em pé (rotação travada ou aplicativo que não gira), `core/view.ts` gira o jogo inteiro 90° e converte os toques. Não há mais aviso bloqueando a tela.
-- **Ainda simplificado:** a lataria não amassa, a tampa do porta-malas não abre, ninguém se machuca em batidas. Ainda não há pedestres nem trânsito.
+- **Ainda simplificado:** a lataria não amassa e o porta-malas não abre (etapa 4); não há pedestres, trânsito nem reação das pessoas às batidas (etapa 5).
 
 `tests/unidade/cenario.test.ts` e `tests/jogo/bugs.spec.ts` guardam um teste para os defeitos achados jogando.

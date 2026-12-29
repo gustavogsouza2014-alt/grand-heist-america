@@ -1,6 +1,6 @@
 # 05 · Metas de desempenho
 
-> Os números abaixo são **limites de projeto**, não resultados. A etapa 2 mediu desenho e tamanho; quadros por segundo e memória em aparelhos reais ainda não foram medidos.
+> Os números abaixo são **limites de projeto**, não resultados. Quadros por segundo já foram medidos em um iPhone, em um teste de 30 segundos. Memória, calor e o teste de 10 minutos ainda não foram medidos.
 
 ## O que o jogador deve sentir
 
@@ -139,5 +139,33 @@ Uma etapa só termina quando:
 | 29/12/2026 | 2, caça aos defeitos | O mesmo | Essencial | não medido | 120 | 244 mil triângulos |
 | 29/12/2026 | 2, caça aos defeitos | O mesmo | Equilibrado | não medido | 165 | 456 mil triângulos |
 | 29/12/2026 | 2, caça aos defeitos | O mesmo | Cinema | não medido | 174 | 516 mil triângulos |
+| 29/12/2026 | 2, aprovada | **iPhone, iOS 18.7, aplicativo do Claude** | Cinema | **30,0 / 34,0 ms** | 175 | 503 mil triângulos; teste de 30 s |
 
-Etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** quadros por segundo, memória, calor, tempo de carregamento em rede real.
+No ambiente do Claude, etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** memória, calor, tempo de carregamento em rede real.
+
+### Primeiro teste em aparelho real
+
+Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.
+
+| Medida | Resultado |
+|---|---|
+| Aparelho | iPhone, iOS 18.7, aplicativo do Claude |
+| Renderizador e nível | WebGL 2, Cinema |
+| Tela | 743 × 390, resolução interna 1,00 |
+| Quadros por segundo (média) | 30,0 |
+| 95% dos quadros abaixo de | 34,0 ms |
+| Travadas acima de 100 ms | 0 |
+| Processador por quadro (95%) | 7,0 ms |
+| Chamadas de desenho (máximo) | 175 |
+| Triângulos (máximo) | 503.378 |
+| WebAssembly, WebGPU, controle, dados locais | sim |
+| Captura do mouse, tela cheia | não |
+
+**O que isso mostra**
+- Ritmo estável a 30: 34,0 ms fica dentro do limite de 36 ms, sem travadas. Chamadas e triângulos cabem no nível Cinema.
+- **Não atinge a meta do Cinema**, que é 60 quadros e foi pensada para computador. Para celular, a meta é 30.
+- A resolução interna estava no mínimo do nível Cinema.
+- O processador usou 7,0 ms de 33,3. A média exata de 30,0 pode ser um limite do aparelho ou do aplicativo, e não falta de força; a causa **não foi verificada**.
+- "WebGPU: sim" diz só que o recurso existe no aparelho. O jogo rodou em WebGL 2.
+
+**Ainda falta:** o teste de 10 minutos, memória, calor, os níveis Essencial e Equilibrado no iPhone, um Android intermediário e um computador comum.
