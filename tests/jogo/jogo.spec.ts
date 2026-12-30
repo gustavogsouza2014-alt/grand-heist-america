@@ -19,7 +19,7 @@ test('teclado: andar, correr, entrar, dirigir, frear, sair e pausar', async ({ p
   await p.keyboard.press('KeyP'); await expect(p.getByRole('dialog', { name: 'Pausa' })).toBeVisible(); await p.keyboard.press('KeyP'); await expect(p.getByRole('dialog')).toHaveCount(0); expect(errors).toEqual([]);
 });
 test('carga: 500 kg entram e saem do porta-malas', async ({ page: p }) => {
-  await open(p); await p.click('text=Jogar'); await mode(p, 'pe'); await p.evaluate(() => { const q = jogo.walker.pos.clone(); q.set(-36, 0, -1.6); jogo.walker.teleport(q, Math.PI); }); await expect(p.locator('.acao.ver')).toContainText('Carregar 500 kg'); await p.keyboard.press('KeyE'); await p.waitForFunction(() => jogo.car.load === 500); await expect(p.locator('.acao.ver')).toContainText('Descarregar');
+  await open(p); await p.click('text=Jogar'); await mode(p, 'pe'); await p.evaluate(() => { const q = jogo.walker.pos.clone(); q.set(-36, 0, -1.6); jogo.walker.teleport(q, Math.PI); }); await expect(p.locator('.acao.ver')).toContainText('Abrir porta-malas'); await p.keyboard.press('KeyE'); await expect(p.locator('.acao.ver')).toContainText('Carregar 500 kg'); await p.keyboard.press('KeyE'); await p.waitForFunction(() => jogo.car.load === 500); await expect(p.locator('.acao.ver')).toContainText('Descarregar');
 });
 test('controle: anda, entra e dirige', async ({ page: p }) => {
   await p.addInitScript(() => { const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), id: 'teste' }; (window as unknown as { pad: typeof pad }).pad = pad; navigator.getGamepads = () => [pad] as unknown as Gamepad[]; });

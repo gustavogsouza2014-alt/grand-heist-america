@@ -269,6 +269,21 @@ O relatório do teste ganhou: placa de vídeo, se o nível foi automático ou ma
 - O computador tem vídeo integrado (Intel Iris Xe). Por isso o automático ficou no Essencial: é o nível que segura 60 quadros nele. Com 11,1 ms de placa em 13, **sobra pouco** para veículos e trânsito.
 - O iPhone subiu dois níveis e quase dobrou os quadros.
 
+### A travada de mais de 100 ms no iPhone: investigação
+
+**Não há causa provada.** O relatório daquele teste contava a travada, mas não dizia quando nem por quê, e ela não se repetiu aqui.
+
+| Suspeita | O que foi visto | Conclusão |
+|---|---|---|
+| Compilar materiais no meio do passeio | Nenhum programa novo depois do primeiro quadro | Descartada |
+| Criar texturas ou telas internas | Nenhuma depois do primeiro quadro | Descartada |
+| Código do jogo | No máximo 10 ms em um quadro | Descartada |
+| Envio de construções à placa de vídeo | Até 1,58 MB e 46 envios no mesmo quadro, por volta do segundo 28 | **Principal suspeita** |
+| Troca de resolução pelo ajuste automático | Refaz as telas internas de uma vez | Possível |
+| O próprio iOS (aviso, calor, outro aplicativo) | Não dá para ver de dentro do jogo | Possível |
+
+**O que mudou:** uma malha grande agora vai sozinha para a placa, nunca junto com outras no mesmo quadro. E o "Teste de desempenho" passou a listar cada travada: o segundo em que ocorreu, o tempo do processador, quantos MB foram enviados e se a resolução trocou. Se ela voltar, o relatório aponta a causa.
+
 ### Primeiro teste em aparelho real
 
 Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.

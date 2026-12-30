@@ -1,6 +1,7 @@
 import { MeshBasicMaterial, Scene, type Mesh } from 'three';
 import { describe, expect, it } from 'vitest';
-import spec from '../../content/veiculos/calder-norte.json';
+import { SPECS } from '../../src/vehicles/specs';
+const spec = SPECS[0]!;
 import { Autopilot, GRAND, TOUR } from '../../src/debug/autopilot';
 import { Physics } from '../../src/physics/physics';
 import { Vehicle } from '../../src/vehicles/vehicle';
@@ -90,7 +91,7 @@ describe('ar das regiões', () => {
 });
 describe('batidas nas ligações', () => {
   it('a 110 km/h ninguém atravessa mureta de ponte, parede de túnel nem limite do mundo', async () => {
-    const ph = await Physics.create(); for (const g of grids) for (const s of shoreSolids(g)) ph.box(s); for (const s of stretches) collideStretch(ph, s); ph.step(); const v = new Vehicle(spec as ConstructorParameters<typeof Vehicle>[0], ph, layout.start.car, 0), bad: string[] = [];
-    for (const l of links) { if (l.region === 'interior' && l.id !== 'ponte_alder') continue; for (const f of [0.15, 0.4, 0.6, 0.85]) for (const turn of [-0.5, 0.35, 1.2]) { const i = Math.floor(f * (l.pts.length - 1)), a = l.pts[i]!, b = l.pts[i + 1]!, yaw = Math.atan2(b[0] - a[0], b[2] - a[2]) + turn; v.reset({ x: a[0], y: a[1] + 0.8, z: a[2] }, yaw); v.body.setLinvel({ x: Math.sin(yaw) * 30.5, y: 0, z: Math.cos(yaw) * 30.5 }, true); for (let k = 0; k < 200; k++) { v.step({ throttle: 1, brake: 0, steer: 0, handbrake: false }, 1 / 60); ph.step(); } const p = v.body.translation(), n = linkAt(p.x, p.z, 0.6), g = grids.some((q) => q.contains(p.x, p.z)); if (!g && (!n || p.y < n.near.y - 0.1)) bad.push(`${l.id} ${f} ${turn}: ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`); } } expect(bad).toEqual([]);
+    const ph = await Physics.create(); for (const g of grids) for (const s of shoreSolids(g)) ph.box(s); for (const s of stretches) collideStretch(ph, s); ph.step(); const bad: string[] = [];
+    for (const spec of SPECS) { const v = new Vehicle(spec, ph, layout.start.car, 0); for (const l of links) { if (l.region === 'interior' && l.id !== 'ponte_alder') continue; for (const f of [0.15, 0.4, 0.6, 0.85]) for (const turn of [-0.5, 0.35, 1.2]) { const i = Math.floor(f * (l.pts.length - 1)), a = l.pts[i]!, b = l.pts[i + 1]!, yaw = Math.atan2(b[0] - a[0], b[2] - a[2]) + turn; v.reset({ x: a[0], y: a[1] + 0.8, z: a[2] }, yaw); v.body.setLinvel({ x: Math.sin(yaw) * 30.5, y: 0, z: Math.cos(yaw) * 30.5 }, true); for (let k = 0; k < 200; k++) { v.step({ throttle: 1, brake: 0, steer: 0, handbrake: false }, 1 / 60); ph.step(); } const p = v.body.translation(), at = linkAt(p.x, p.z, 3), /* no interior, quem passa do fim da mureta para no acostamento, com chão embaixo */ n = at?.link.region === 'interior' ? at : linkAt(p.x, p.z, 0.6), g = grids.some((q) => q.contains(p.x, p.z)); if (!g && (!n || p.y < n.near.y - 0.1)) bad.push(`${spec.id} ${l.id} ${f} ${turn}: ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`); } } ph.world.removeRigidBody(v.body); } expect(bad).toEqual([]);
   }, 60_000);
 });

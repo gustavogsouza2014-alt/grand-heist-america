@@ -3,10 +3,10 @@ import type { VehicleSpec } from './vehicle';
 
 /** Melhorias da oficina. Cada nível muda os números da física, não só a ficha. */
 export const UPGRADES = {
-  motor: { name: 'Motor', note: 'Mais força para acelerar', steps: ['De fábrica', 'Admissão', 'Comando', 'Preparado'] },
-  freios: { name: 'Freios', note: 'Para em menos rua', steps: ['De fábrica', 'Pastilhas', 'Discos', 'Competição'] },
-  pneus: { name: 'Pneus', note: 'Segura mais na curva', steps: ['De fábrica', 'Rua', 'Esportivos', 'Macios'] },
-  suspensao: { name: 'Suspensão', note: 'Mais baixa e firme', steps: ['De fábrica', 'Firme', 'Baixa', 'Pista'] },
+  motor: { name: 'Motor', note: 'Acelera mais', steps: ['De fábrica', 'Admissão', 'Comando', 'Preparado'] },
+  freios: { name: 'Freios', note: 'Para antes', steps: ['De fábrica', 'Pastilhas', 'Discos', 'Competição'] },
+  pneus: { name: 'Pneus', note: 'Segura mais', steps: ['De fábrica', 'Rua', 'Esportivos', 'Macios'] },
+  suspensao: { name: 'Suspensão', note: 'Balança menos', steps: ['De fábrica', 'Firme', 'Baixa', 'Pista'] },
 } as const;
 export type Part = keyof typeof UPGRADES; export type Levels = Record<Part, number>;
 export const TOP = 3; export const STOCK: Levels = { motor: 0, freios: 0, pneus: 0, suspensao: 0 };

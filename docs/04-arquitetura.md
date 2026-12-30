@@ -169,7 +169,27 @@ Como está feito na etapa 3, com as cinco regiões.
 
 Quatro raios de suspensão (dois nas motos, com equilíbrio assistido) sobre um corpo rígido. Cada veículo é um arquivo de dados: massa, centro de massa, potência, marchas, aderência, freio, suspensão e **carga**. A carga soma massa e altera o centro de massa de verdade: a pista da história sai do mesmo cálculo. A lancha usa flutuação em quatro pontos.
 
-**Pedido do diretor para a etapa 4:** lataria que amassa onde bateu e porta-malas que abre e fecha ao carregar.
+**Pedido do diretor para a etapa 4:** lataria que amassa onde bateu e porta-malas que abre e fecha ao carregar. Feito nos quatro primeiros veículos.
+
+### Como ficou (etapa 4, quatro veículos)
+
+| Veículo | Tipo | Peso | Tração | 0 a 80 km/h | Máxima | 80 a 0 | Carga |
+|---|---|---|---|---|---|---|---|
+| Calder Norte | Sedã | 1.560 kg | Traseira | 4,8 s | 226 km/h | 24 m | 500 kg |
+| Tamsin Vanta 8 | Esportivo | 1.420 kg | Traseira | 2,7 s | 300 km/h | 18 m | 120 kg |
+| Brack Omner | Caminhão-baú | 6.400 kg | Traseira dupla | 20,8 s (32,6 s carregado) | 107 km/h | 34 m | 3.000 kg |
+| Tamsin Ferrel | Moto | 242 kg | Traseira | 2,9 s | 186 km/h | 25 m | 20 kg |
+
+Medidas na física do jogo, vazio e em pista plana, por `tests/unidade/veiculos.test.ts`.
+
+- **Dados:** `content/veiculos/*.json` traz física, medidas, lugar do banco, tampas, câmera, pintura e voz do motor. `vehicles/specs.ts` lista os prontos. Um veículo novo precisa do JSON, do modelo e de uma linha ali.
+- **`vehicles/ride.ts`:** junta corpo físico, imagem, vaga e o que a oficina fez. O jogo guarda uma lista, e o veículo *atual* é o que Marcus dirige ou o mais perto dele. Os outros dormem a mais de 82 m.
+- **Amassados (`vehicles/dent.ts`):** depois do passo da física, a batida vira pontos de contato, direção e mudança de velocidade. Uma função de posição empurra os pontos da lataria, então peças vizinhas se movem juntas. Triângulos grandes perto da batida são divididos. A tinta sai no miolo, lanternas apagam e vidros trincam. O estrago tem limite, e só o trecho mudado vai para a placa de vídeo.
+- **Moto:** duas rodas em linha com equilíbrio assistido. Só a imagem inclina. Batida forte derruba Marcus, que rola e levanta; a moto fica caída até alguém levantá-la.
+- **Porta-malas:** primeiro abre, depois carrega ou descarrega, e fecha sozinho quando Marcus se afasta.
+- **Oficina Boone (Queens):** 12 cores, 4 acabamentos e melhorias de motor, freios, pneus e suspensão em 3 níveis, que mudam os números da física (`vehicles/tuning.ts`). Grátis até a etapa 8. Pintura e melhorias ficam guardadas no aparelho, quando ele deixa.
+- **Som:** todo sintetizado. Cada veículo tem harmônicos, batida, válvulas, turbo e buzina próprios; o caminhão solta ar do freio e apita na ré.
+- **Ainda simplificado:** carros estacionados na rua não amassam, só empurram e são empurrados; amassado não muda a direção do carro; as rodas não furam.
 
 Trânsito distante segue trilhos sem física; ganha física completa ao chegar perto ou sofrer contato.
 
@@ -251,6 +271,6 @@ Modo de depuração em `#debug`, porque o artifact não aceita parâmetros no en
 - **Ações com atraso** (carga, som da porta) usam o tempo do jogo: param na pausa e somem ao recomeçar.
 - **Mouse:** se a página não deixar prender o ponteiro, ele gira a câmera solto, e as bordas da tela continuam o giro.
 - **Tela no celular:** se a moldura da página ficar em pé (rotação travada ou aplicativo que não gira), `core/view.ts` gira o jogo inteiro 90° e converte os toques. Não há mais aviso bloqueando a tela.
-- **Ainda simplificado:** a lataria não amassa e o porta-malas não abre (etapa 4); não há pedestres, trânsito nem reação das pessoas às batidas (etapa 5).
+- **Ainda simplificado:** não há pedestres, trânsito nem reação das pessoas às batidas (etapa 5).
 
 `tests/unidade/cenario.test.ts` e `tests/jogo/bugs.spec.ts` guardam um teste para os defeitos achados jogando.

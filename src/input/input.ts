@@ -1,7 +1,7 @@
 import { clamp } from '../core/math';
 import type { DriveInput } from '../vehicles/vehicle';
 export type Device = 'teclado' | 'controle' | 'toque';
-export type Press = 'interact' | 'crouch' | 'lights' | 'pause' | 'reset' | 'confirm' | 'camera' | 'map' | 'up' | 'down' | 'left' | 'right';
+export type Press = 'interact' | 'crouch' | 'lights' | 'pause' | 'reset' | 'confirm' | 'cancel' | 'camera' | 'map' | 'up' | 'down' | 'left' | 'right';
 export interface Actions { moveX: number; moveY: number; lookX: number; lookY: number; run: boolean; drive: DriveInput; horn: boolean }
 /** Zona morta circular com resposta suave perto do centro. */
 export function stick(x: number, y: number, dead = 0.14): [number, number] { const m = Math.hypot(x, y); if (m < dead) return [0, 0]; const k = clamp((m - dead) / (1 - dead), 0, 1) ** 1.4 / m; return [x * k, y * k]; }
@@ -35,7 +35,7 @@ export class Input {
     const k = (c: string): number => (this.keys.has(c) ? 1 : 0), t = this.touch; if (this.enabled && this.device === 'teclado') this.lx += clamp(this.edge, -1, 1) * dt * 2.2; let mx = clamp(k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), -1, 1), my = clamp(k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'), -1, 1), run = !!(k('ShiftLeft') || k('ShiftRight')), gas = Math.max(k('KeyW'), k('ArrowUp')), brake = Math.max(k('KeyS'), k('ArrowDown')), hand = !!k('Space'), horn = !!k('KeyH'), analog = 0;
     if (this.device === 'toque') { mx = t.x; my = t.y; run = t.run; gas = t.gas; brake = t.brake; hand = t.hand; horn = t.horn; analog = t.x; }
     const g = this.gamepad(); if (g) {
-      const b = (i: number): number => g.buttons[i]?.value ?? 0, on: Partial<Record<number, Press>> = { 3: 'interact', 11: 'crouch', 9: 'pause', 0: 'confirm', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 10: 'camera', 8: 'map', 2: 'lights' }; g.buttons.forEach((q, i) => { if (q.pressed && !this.pad.has(i)) { this.pad.add(i); this.use('controle'); const p = on[i]; if (p) this.pressed.add(p); } else if (!q.pressed) this.pad.delete(i); });
+      const b = (i: number): number => g.buttons[i]?.value ?? 0, on: Partial<Record<number, Press>> = { 3: 'interact', 11: 'crouch', 9: 'pause', 0: 'confirm', 1: 'cancel', 12: 'up', 13: 'down', 14: 'left', 15: 'right', 10: 'camera', 8: 'map', 2: 'lights' }; g.buttons.forEach((q, i) => { if (q.pressed && !this.pad.has(i)) { this.pad.add(i); this.use('controle'); const p = on[i]; if (p) this.pressed.add(p); } else if (!q.pressed) this.pad.delete(i); });
       const [ax, ay] = stick(g.axes[0] ?? 0, g.axes[1] ?? 0), [bx, by] = stick(g.axes[2] ?? 0, g.axes[3] ?? 0); if (ax || ay || bx || by) this.use('controle'); if (this.device === 'controle') { mx = ax; my = -ay; analog = ax; run = b(0) > 0.4; gas = b(7); brake = b(6); hand = b(1) > 0.4 || b(5) > 0.4; horn = b(4) > 0.4; this.lx += bx * dt * 2.7; this.ly += by * dt * 1.9; }
     }
     // volante: teclado vira aos poucos; analógico e toque seguem o dedo
