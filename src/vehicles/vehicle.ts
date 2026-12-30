@@ -30,6 +30,8 @@ export const NO_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, handbrake
 /** Sem motorista: freio de estacionamento puxado. */
 export const PARKED_INPUT: DriveInput = { throttle: 0, brake: 0, steer: 0, handbrake: true };
 
+/** Aceleração lateral que o piloto da moto pede no máximo (m/s²): uns 38 graus de inclinação. */
+const LEAN = 7.6;
 /** Curva de torque: cheia no meio, caindo perto do limite. */
 export function torqueAt(spec: VehicleSpec, rpm: number): number {
   const t = clamp(rpm / spec.engine.maxRpm, 0, 1.05); const c = 0.62 + 1.42 * t - 1.36 * t * t;
@@ -77,7 +79,7 @@ export class Vehicle {
   step(input: DriveInput, dt: number): void {
     const s = this.spec, c = this.controller, n = this.wheels.length, per = n / 2, isFront = (i: number): boolean => i < per, power = s.front ?? 0; this.speed = c.currentVehicleSpeed(); const v = this.speed, av = Math.abs(v);
     // direção: fecha menos em velocidade, volta sozinha
-    const limit = s.steer.max / (1 + av * s.steer.speedFalloff * (1 + av * 0.035)), target = clamp(input.steer, -1, 1) * limit;
+    let limit = s.steer.max / (1 + av * s.steer.speedFalloff * (1 + av * 0.035)); /* na moto, o piloto não vira o guidão além do que o pneu aguenta naquela velocidade */ if (n === 2) limit = Math.min(limit, Math.atan(((s.wheels.front - s.wheels.rear) * LEAN) / Math.max(1, av * av))); const target = clamp(input.steer, -1, 1) * limit;
     this.steer = approach(this.steer, target, (Math.abs(target) < Math.abs(this.steer) ? s.steer.return : s.steer.rate) * dt * (0.35 + limit));
     for (let i = 0; i < per; i++) c.setWheelSteering(i, this.steer);
     // acelerador e freio trocam de papel ao dar ré

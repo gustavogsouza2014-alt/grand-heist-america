@@ -44,4 +44,10 @@ describe('cada veículo tem o seu jeito', () => {
   });
   it('o freio de mão solta a traseira de todos', () => { for (const k of ['norte', 'vanta', 'ferrel', 'selm', 'kestra', 'bastio', 'ridgel', 'dolven', 'patrulha', 'cobre']) expect(R[k]!.hand, k).toBeGreaterThan(R[k]!.free * 1.1); });
   it('uma batida diz onde pegou', async () => { for (const [k, s] of Object.entries(specs)) { const { v, run, p } = await rig(s); p.box({ x: 0, y: 2, z: 60, hx: 20, hy: 3, hz: 1 }); run(30, { throttle: 1 }, () => !!v.blow); expect(v.blow, k).not.toBeNull(); expect(v.blow!.dir[2], k).toBeLessThan(-0.7); expect(v.blow!.points[0]![2], k).toBeGreaterThan(s.size.front * 0.75); expect(v.blow!.dv, k).toBeGreaterThan(3); } });
+  it('moto: virar o guidão em qualquer velocidade faz curva de verdade, sem rodar nem tombar', async () => {
+    for (const s of [ferrel, cobre] as unknown as VehicleSpec[]) for (const v0 of [9, 15, 25, 36]) for (const hold of [0.3, 1, 3]) {
+      const { v, run } = await rig(s); run(40, { throttle: 1 }, () => v.speed >= v0); let slide = 0, lean = 0, g = 0; const look = (): void => { const l = v.body.linvel(), sp = Math.hypot(l.x, l.z); lean = Math.max(lean, tilt(v)); g = Math.max(g, (sp * Math.abs(v.body.angvel().y)) / 9.81); if (sp < 4) return; const a = Math.atan2(l.x, l.z) - v.yaw; slide = Math.max(slide, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); };
+      run(hold, { steer: 1 }, look); run(0.35, {}, look); run(hold, { steer: -1 }, look); run(1, {}, look); expect(slide, `${s.name} a ${v0} m/s por ${hold} s`).toBeLessThan(15); expect(lean).toBeLessThan(20); if (hold >= 1) expect(g, `${s.name} a ${v0} m/s: curva`).toBeGreaterThan(0.4);
+    }
+  });
 });
