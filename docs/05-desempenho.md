@@ -329,7 +329,8 @@ Volta completa de carro no quarteirão, máximo por quadro. O limite do nível n
 - **Mapa inteiro, pior ponto no Essencial:** 119 desenhos e 190 mil triângulos.
 - **Código do jogo, dirigindo:** 0,94 ms por quadro (0,93 com quatro veículos).
 - **Modelos dos veículos:** 4,1 MB, de 10 MB permitidos.
-- **Testes:** 87 de unidade e 97 de jogo. Na última bateria completa, 94 de 96 passaram. As duas falhas foram corrigidas e repetidas com sucesso: o Selm amassava 1 cm além do limite, e um teste jogava o carro em cima do navio, que agora é sólido. Um teste novo, o da queda do cais, também passou. A bateria inteira não foi repetida depois disso.
+- **Testes:** 87 de unidade e 97 de jogo. Na última bateria completa, 94 de 96 passaram. As duas falhas foram corrigidas e repetidas com sucesso: o Selm amassava 1 cm além do limite, e um teste jogava o carro em cima do navio, que agora é sólido. Um teste novo, o da queda do cais, também passou.
+- **Depois da correção das motos** (rodavam ao virar o guidão em alta velocidade), a bateria inteira foi repetida: 88 de 88 de unidade e 95 de 97 de jogo. As duas falhas foram repetidas sozinhas e passaram, sem mudar código nem limite. Eram a máquina ocupada com outro trabalho: o teste do teclado passou do tempo, e o carregamento deu 20,4 ms contra 3,3 a 3,5 ms com a máquina livre (limite 12).
 - **Falta medir** com os 12 veículos no iPhone e no computador do diretor.
 
 ### Primeiro teste em aparelho real
