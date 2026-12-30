@@ -79,11 +79,13 @@ export class Shell {
   }
   private readonly tmp = new Float64Array(9);
   private span = [0, 0]; private readonly cutAt: number[] = [];
+  /** Soma trechos ao envio que está esperando. Nunca apaga o que ainda não foi: duas batidas antes de desenhar perderiam a primeira. Sem trechos, vai tudo. */
+  private queue(t: BufferAttribute, runs: [number, number][] | null): void { if (!runs || t.updateRanges.length + runs.length > 40) { t.clearUpdateRanges(); t.addUpdateRange(0, t.array.length); } else for (const [a, b] of runs) t.addUpdateRange(a, b - a); t.needsUpdate = true; }
   /** Manda à placa só os trechos que mudaram; sem `w`, tudo. */
   private flush(w?: Float32Array): void {
     const runs: [number, number][] = []; if (w) { let a = -1, last = -1; for (let i = 0; i < this.nV; i++) if (w[i]! >= LEAST || i >= this.span[0]!) { if (a >= 0 && i - last > 160) { runs.push([a, last + 1]); a = i; } else if (a < 0) a = i; last = i; } if (a >= 0) runs.push([a, last + 1]); }
-    for (const k of ['position', 'normal', 'color', 'finish']) { if (!this.geo.hasAttribute(k)) continue; const t = this.geo.getAttribute(k) as BufferAttribute; t.clearUpdateRanges(); for (const [a, b] of runs) t.addUpdateRange(a * t.itemSize, (b - a) * t.itemSize); t.needsUpdate = true; }
-    const x = this.geo.index!; x.clearUpdateRanges(); if (w && this.cutAt.length) { let a = this.cutAt[0]!, last = a; for (const t of this.cutAt) { if (t - last > 600) { x.addUpdateRange(a, last + 3 - a); a = t; } last = t; } x.addUpdateRange(a, last + 3 - a); if (this.nI > this.span[1]!) x.addUpdateRange(this.span[1]!, this.nI - this.span[1]!); } this.cutAt.length = 0; if (!w || x.updateRanges.length) x.needsUpdate = true; this.geo.setDrawRange(0, this.nI);
+    for (const k of ['position', 'normal', 'color', 'finish']) { if (!this.geo.hasAttribute(k)) continue; const t = this.geo.getAttribute(k) as BufferAttribute; this.queue(t, w ? runs.map(([a, b]) => [a * t.itemSize, b * t.itemSize]) : null); }
+    const x = this.geo.index!, cuts: [number, number][] = []; if (w && this.cutAt.length) { let a = this.cutAt[0]!, last = a; for (const t of this.cutAt) { if (t - last > 600) { cuts.push([a, last + 3]); a = t; } last = t; } cuts.push([a, last + 3]); if (this.nI > this.span[1]!) cuts.push([this.span[1]!, this.nI]); } this.cutAt.length = 0; if (!w || cuts.length) this.queue(x, w ? cuts : null); this.geo.setDrawRange(0, this.nI);
   }
   /** Lataria nova. */
   repair(): void { if (!this.hits) return; const r = this.raw; this.a('position').set(r.p); this.a('normal').set(r.n); if (r.c) (this.a('color') as unknown as Uint16Array).set(r.c); (this.a('finish') as unknown as Uint8Array).set(r.f); (this.geo.index!.array as Uint32Array).set(r.ix); this.home.set(r.p); this.nV = r.p.length / 3; this.nI = r.ix.length; this.hits = 0; this.flush(); }

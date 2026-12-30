@@ -11,6 +11,10 @@ const open = (s: Shell): number => { const ix = s.geo.index!, m = new Map<string
 describe('lataria', () => {
   it('amassa sem abrir frestas, mais forte amassa mais, e o conserto desfaz tudo', () => { const s = box(), w = box(); expect(open(s)).toBe(0); s.hit(blow(12)); w.hit(blow(4)); expect(s.state.vertices).toBeGreaterThan(40); expect(open(s)).toBe(0); expect(s.state.pull).toBeGreaterThan(w.state.pull * 1.8); s.repair(); expect(s.state).toEqual({ vertices: 8, indices: 36, pull: 0 }); });
   it('cem batidas no mesmo lugar não somem com o carro nem estouram a memória', () => { const s = box(); for (let i = 0; i < 100; i++) s.hit(blow(14)); expect(s.state.pull).toBeLessThan(0.47); expect(s.state.vertices).toBeLessThanOrEqual(s.geo.getAttribute('position').count); expect(open(s)).toBe(0); });
+  it('batidas seguidas antes de desenhar chegam todas à placa de vídeo', () => {
+    const s = box(), at = ['position', 'normal', 'color', 'finish'].map((k) => s.geo.getAttribute(k) as BufferAttribute).concat(s.geo.index!), gpu = at.map((t) => t.array.slice()), send = (): void => at.forEach((t, i) => { const r = t.updateRanges.length ? t.updateRanges : [{ start: 0, count: t.array.length }]; for (const q of r) gpu[i]!.set(t.array.subarray(q.start, q.start + q.count) as never, q.start); t.clearUpdateRanges(); }), same = (): void => at.forEach((t, i) => expect(gpu[i]).toEqual(t.array));
+    const side = new Push({ points: [[0.9, 0, -1.5]], dir: [-1, 0, 0], dv: 8 }, 1); s.hit(blow(12)); s.hit(side); send(); same(); s.repair(); s.hit(side); send(); same(); for (let i = 0; i < 60; i++) s.hit(blow(3)); send(); same();
+  });
   it('longe da batida nada se mexe', () => { const f = blow(14); expect(f.weight(0, 0, -1.9)).toBe(0); expect(f.weight(0, 0, 2)).toBeCloseTo(1, 5); });
 });
 describe('melhorias', () => {
