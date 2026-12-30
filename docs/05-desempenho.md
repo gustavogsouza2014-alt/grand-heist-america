@@ -151,6 +151,8 @@ Uma etapa só termina quando:
 | 29/12/2026 | 3, desempenho | Ambiente do Claude, sem placa de vídeo | Essencial | não medido | 118 | até 199 mil triângulos |
 | 29/12/2026 | 3, desempenho | O mesmo | Equilibrado | não medido | 172 | até 404 mil triângulos |
 | 29/12/2026 | 3, desempenho | O mesmo | Cinema | não medido | 180 | até 430 mil triângulos |
+| 30/12/2026 | 3, desempenho aprovado | **iPhone** | Cinema (automático) | **56,9 / 22,0 ms** | 204 | 444 mil triângulos; Manhattan, 60 s; 1 travada |
+| 30/12/2026 | 3, desempenho aprovado | **Computador com Windows, Edge, Intel Iris Xe** | Essencial (automático) | **60,0 / 16,8 ms** | 118 | 202 mil triângulos; Manhattan, 60 s |
 
 No ambiente do Claude, etapa 2: máximos em uma volta de carro no quarteirão (40 s), medidos a cada 1,5 s. Tamanho total: 11,7 MB sem compactar (o jogo baixa menos, porque carrega só um renderizador). O nível Essencial está perto do limite de triângulos: a etapa 3 precisa economizar antes de acrescentar. **Não medidos:** memória, calor, tempo de carregamento em rede real.
 
@@ -248,6 +250,25 @@ O diretor testou as regiões no iPhone e aprovou a etapa em 29/12/2026.
 
 O relatório do teste ganhou: placa de vídeo, se o nível foi automático ou manual, meta, processador por parte (física, mundo, desenho) e tempo da placa, quando o navegador informa.
 
+### Resultado da melhoria nos aparelhos do diretor
+
+"Teste de desempenho" do menu, Manhattan, 60 segundos, informado e **aprovado** pelo diretor em 30/12/2026.
+
+| Medida | iPhone: antes → depois | Meta | | Computador: antes → depois | Meta | |
+|---|---|---|---|---|---|---|
+| Nível, escolha automática | Essencial → **Cinema** | – | | Cinema → **Essencial** | – | |
+| Quadros por segundo (média) | 30,0 → **56,9** | 30 | cumpre | 42,3 → **60,0** | 60 | cumpre |
+| 95% dos quadros abaixo de | 34,0 → **22,0 ms** | 36 ms | cumpre | 33,5 → **16,8 ms** | 19 ms | cumpre |
+| Travadas acima de 100 ms | 0 → **1** | 0 dirigindo | **não cumpre** | 0 → **0** | 0 dirigindo | cumpre |
+| Processador por quadro (95%) | 9,0 → **4,0 ms** | 18 ms | cumpre | 13,8 → **7,5 ms** | 10 ms | cumpre |
+| Placa de vídeo | não informado | 24 ms | – | **11,1 ms** | 13 ms | cumpre |
+| Chamadas de desenho (máximo) | 146 → **204** | 800 (Cinema) | cumpre | 217 → **118** | 150 (Essencial) | cumpre |
+| Triângulos (máximo) | 233.595 → **443.813** | 2 milhões | cumpre | 513.091 → **202.157** | 250 mil | cumpre |
+| Maior fatia de carregamento | 12,0 → **6,0 ms** | 2,5 ms | **não cumpre** | 20,7 → **0,6 ms** | 2,5 ms | cumpre |
+
+- O computador tem vídeo integrado (Intel Iris Xe). Por isso o automático ficou no Essencial: é o nível que segura 60 quadros nele. Com 11,1 ms de placa em 13, **sobra pouco** para veículos e trânsito.
+- O iPhone subiu dois níveis e quase dobrou os quadros.
+
 ### Primeiro teste em aparelho real
 
 Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.
@@ -273,4 +294,4 @@ Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: 
 - O processador usou 7,0 ms de 33,3. A média exata de 30,0 pode ser um limite do aparelho ou do aplicativo, e não falta de força; a causa **não foi verificada**.
 - "WebGPU: sim" diz só que o recurso existe no aparelho. O jogo rodou em WebGL 2.
 
-**Ainda falta:** repetir o teste nos dois aparelhos após a melhoria, o teste de 10 minutos, memória, calor, o nível Equilibrado no iPhone e um Android intermediário.
+**Ainda falta:** o teste de 10 minutos, memória, calor, o nível Equilibrado no iPhone e um Android intermediário.
