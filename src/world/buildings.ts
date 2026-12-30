@@ -2,7 +2,7 @@ import { Random } from '../core/random';
 import { FLOOR, layout, type Lot, type Style } from './layout';
 import { Mesher, type RGB } from './mesher';
 
-export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'fino' | 'sombra' | 'marca' | 'fachada' | 'torre' | 'agua' | 'asfalto' | 'calcada' | 'nome' | 'lata' | 'tabua' | 'letra' | 'terra' | 'estrutura' | 'tunel' | 'telhado' | 'mata' | 'capim';
+export type Bucket = 'tijoloA' | 'tijoloB' | 'tijoloC' | 'pedra' | 'liso' | 'janela' | 'vitrine' | 'placa' | 'vidro' | 'aco' | 'luz' | 'fino' | 'sombra' | 'marca' | 'fachada' | 'torre' | 'agua' | 'asfalto' | 'calcada' | 'nome' | 'lata' | 'tabua' | 'letra' | 'terra' | 'estrutura' | 'tunel' | 'telhado' | 'mata' | 'capim' | /** Tijolos, pedra, asfalto e calçada juntos, e solo, tábuas e telhas: só existem depois da montagem. */ 'muro' | 'campo';
 export interface Sink { get(b: Bucket, sector: string): Mesher }
 const TILE: Record<string, number> = { tijoloA: 1.9, tijoloB: 1.8, tijoloC: 2.1, pedra: 2.6, liso: 1 };
 const WALL: Record<Style, { mat: Bucket; tint: RGB; trim: RGB; dark: RGB }> = {

@@ -3,7 +3,7 @@ export { PMREMGenerator, WebGLCubeRenderTarget, WebGLRenderer } from 'three';
 
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 /** Brilho nas luzes, vinheta e granulação leve. Só nos níveis Equilibrado e Cinema. */
-export function buildPost(r: Renderer): { setSize(w: number, h: number): void; render(s: Scene, c: PerspectiveCamera): void; dispose(): void } {
+export function buildPost(r: Renderer): { setSize(w: number, h: number): void; render(s: Scene, c: PerspectiveCamera): void; compile(s: Scene, c: PerspectiveCamera): Promise<unknown>; dispose(): void } {
   const size = r.getDrawingBufferSize(new Vector2()), main = new WebGLRenderTarget(size.x, size.y, { type: HalfFloatType, samples: 4 }), LV = 5, mips: WebGLRenderTarget[] = []; for (let i = 0; i < LV; i++) mips.push(new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false }));
   const cam = new OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new Scene(), quad = new Mesh(new PlaneGeometry(2, 2)); quad.frustumCulled = false; sc.add(quad);
   const down = new ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, p: { value: new Vector2() }, first: { value: 0 } }, vertexShader: VS, fragmentShader: `uniform sampler2D t; uniform vec2 p; uniform float first; varying vec2 vUv;
@@ -21,6 +21,7 @@ export function buildPost(r: Renderer): { setSize(w: number, h: number): void; r
   const setSize = (w: number, h: number): void => { main.setSize(w, h); let a = w, c = h; for (const m of mips) { a = Math.max(2, a >> 1); c = Math.max(2, c >> 1); m.setSize(a, c); } out.uniforms.asp!.value = w / h; }; setSize(size.x, size.y); let f = 0;
   return {
     setSize,
+    compile(s, c) { const tm = r.toneMapping; r.toneMapping = NoToneMapping; r.setRenderTarget(main); const done = r.compileAsync(s, c); r.setRenderTarget(null); r.toneMapping = tm; return done; },
     render(s, c) {
       const tm = r.toneMapping, sh = r.shadowMap.autoUpdate; r.toneMapping = NoToneMapping; r.setRenderTarget(main); r.render(s, c); r.shadowMap.autoUpdate = false;
       let src = main; mips.forEach((m, i) => { down.uniforms.t!.value = src.texture; (down.uniforms.p!.value as Vector2).set(1 / src.width, 1 / src.height); down.uniforms.first!.value = i ? 0 : 1; pass(down, m); src = m; });
