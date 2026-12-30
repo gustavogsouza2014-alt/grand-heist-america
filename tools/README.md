@@ -7,7 +7,7 @@ Nada daqui vai para o jogo. Os originais baixados não ficam no repositório; as
 | `texturas.py FONTES SAIDA` | Gera texturas, janelas e placas |
 | `vitrines.py SAIDA.webp` | Desenha o interior das lojas |
 | `personagem/marcus.py FONTES SAIDA.glb` | Monta Marcus |
-| `veiculos/{calder_norte,tamsin_vanta,brack_omner,tamsin_ferrel}.py SAIDA.glb` | Modela cada veículo (precisa do módulo `bpy`). `comum.py` e `carro.py` guardam o que eles dividem |
+| `veiculos/NOME.py SAIDA.glb` | Modela cada um dos 12 veículos, um arquivo por veículo (precisa do módulo `bpy`). `comum.py` e `carro.py` guardam o que eles dividem |
 | `veiculos/foto.mjs SAIDA.jpg modelo.glb cor "x,y,z,alvoY"` | Fotografa um modelo para conferir |
 | `otimizar.mjs` | Reduz e comprime os modelos |
 | `ver.mjs` | Tira fotos da versão construída |

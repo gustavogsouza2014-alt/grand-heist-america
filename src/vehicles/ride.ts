@@ -19,7 +19,7 @@ export const WORDS = {
 export class Ride {
   readonly car: Vehicle; readonly view: CarView; readonly pos = new Vector3(); readonly rot = new Quaternion(); readonly a = { p: new Vector3(), q: new Quaternion() }; readonly b = { p: new Vector3(), q: new Quaternion() }; readonly words: (typeof WORDS)[keyof typeof WORDS];
   /** Batida à espera de aparecer na lataria. */ private hurt: Blow | null = null; private rest = 0; /** Longe demais: o corpo dorme até alguém chegar. */ asleep = false;
-  constructor(readonly spec: VehicleSpec, physics: Physics, models: [Object3D, Object3D], beam: SpotLight, readonly home: Spot, readonly outfit: Outfit) { this.car = new (spec.hull ? Boat : Vehicle)(spec, physics, [home.x, home.y, home.z], home.yaw); this.view = new CarView(models[0], models[1], spec, beam); this.words = WORDS[spec.kind]; this.wear(); }
+  constructor(readonly spec: VehicleSpec, physics: Physics, models: [Object3D, Object3D, Object3D], beam: SpotLight, readonly home: Spot, readonly outfit: Outfit) { this.car = new (spec.hull ? Boat : Vehicle)(spec, physics, [home.x, home.y, home.z], home.yaw); this.view = new CarView(...models, spec, beam); this.words = WORDS[spec.kind]; this.wear(); }
   get afloat(): boolean { return !!this.spec.hull; }
   get id(): string { return this.spec.id; }
   /** Aplica pintura e melhorias. */

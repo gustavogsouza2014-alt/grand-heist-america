@@ -1,6 +1,6 @@
 {
   "id": "calder-patrulha",
-  "name": "Norte Patrulha",
+  "name": "Calder Norte Patrulha",
   "mass": 1720,
   "halfExtents": [0.88, 0.42, 2.3],
   "centerOfMass": [0, -0.32, 0.12],

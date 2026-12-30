@@ -108,3 +108,16 @@ Título composto como etiqueta de carga, com o número de peso ao lado marcando 
 3. Gerado sob aprovação de custo: voz, música, efeitos.
 
 Modelos de fontes diferentes passam pela mesma revisão de escala, cor e material antes de entrar. Nada com marca visível.
+
+## Referência visual do diretor
+
+O diretor pediu a mesma qualidade, clima e sensação de um projeto de fã feito em Three.js, ambientado numa praça de telões. É **critério de comparação**, não fonte: ele usa marca, arte e texturas de outro jogo, e nada disso entra aqui. O nosso conteúdo é todo próprio.
+
+| O que alcançar | Etapa |
+|---|---|
+| Praça central cheia: gente em grupos, parada, andando e sentada; táxis amarelos, trânsito denso, semáforos de carro e de pedestre, carrinhos de comida, polícia | 5 |
+| Roda de armas, mira, primeira e terceira pessoa | 6 |
+| Praça de telões com anúncios animados de marcas inventadas que iluminam a rua; chuva, asfalto molhado que reflete, respingos e guarda-chuvas; troca de horário; névoa no fundo das avenidas; asfalto gasto | 9 |
+| Estudar o celular como controle do jogo no computador. Só propor: exige servidor, e nada pago ou público é criado sem aprovação | 10 |
+
+Onde o nosso deve ser melhor: pedestres vistos de perto, tamanho do mapa, direção e amassados, toque no celular e quadros estáveis (30 no iPhone, 60 no computador).

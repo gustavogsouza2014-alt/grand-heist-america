@@ -169,27 +169,39 @@ Como está feito na etapa 3, com as cinco regiões.
 
 Quatro raios de suspensão (dois nas motos, com equilíbrio assistido) sobre um corpo rígido. Cada veículo é um arquivo de dados: massa, centro de massa, potência, marchas, aderência, freio, suspensão e **carga**. A carga soma massa e altera o centro de massa de verdade: a pista da história sai do mesmo cálculo. A lancha usa flutuação em quatro pontos.
 
-**Pedido do diretor para a etapa 4:** lataria que amassa onde bateu e porta-malas que abre e fecha ao carregar. Feito nos quatro primeiros veículos.
+**Pedido do diretor para a etapa 4:** lataria que amassa onde bateu e porta-malas que abre e fecha ao carregar. Feito nos 12 veículos.
 
-### Como ficou (etapa 4, quatro veículos)
+### Como ficou (etapa 4, 12 veículos)
 
 | Veículo | Tipo | Peso | Tração | 0 a 80 km/h | Máxima | 80 a 0 | Carga |
 |---|---|---|---|---|---|---|---|
 | Calder Norte | Sedã | 1.560 kg | Traseira | 4,8 s | 226 km/h | 24 m | 500 kg |
 | Tamsin Vanta 8 | Esportivo | 1.420 kg | Traseira | 2,7 s | 300 km/h | 18 m | 120 kg |
 | Brack Omner | Caminhão-baú | 6.400 kg | Traseira dupla | 20,8 s (32,6 s carregado) | 107 km/h | 34 m | 3.000 kg |
-| Tamsin Ferrel | Moto | 242 kg | Traseira | 2,9 s | 186 km/h | 25 m | 20 kg |
+| Tamsin Ferrel | Moto estradeira | 242 kg | Traseira | 2,9 s | 186 km/h | 25 m | 20 kg |
+| Orvane Selm | Sedã de luxo | 1.820 kg | Dianteira | 5,7 s | 222 km/h | 25 m | 420 kg |
+| Orvane Kestra | Esportivo compacto | 1.260 kg | Nas quatro | 3,1 s | 256 km/h | 20 m | 220 kg |
+| Calder Bastio | SUV | 2.380 kg | Nas quatro | 6,6 s | 193 km/h | 28 m | 700 kg |
+| Brack Ridgel | Picape | 2.150 kg | Traseira | 6,5 s (9,3 s carregada) | 183 km/h | 30 m | 900 kg |
+| Brack Dolven | Van | 2.380 kg | Traseira | 10,1 s | 140 km/h | 31 m | 1.200 kg |
+| Calder Norte Patrulha | Viatura | 1.720 kg | Traseira | 3,9 s | 243 km/h | 21 m | 300 kg |
+| Tamsin Cobre | Moto esportiva | 195 kg | Traseira | 2,1 s | 230 km/h | 24 m | 8 kg |
+| Marisk 24 | Lancha | 1.950 kg | Hélice | 0 a 54 km/h em 5,2 s | 81 km/h | cerca de 50 m | 250 kg |
 
-Medidas na física do jogo, vazio e em pista plana, por `tests/unidade/veiculos.test.ts`.
+Medidas na física do jogo, vazio e em pista plana, por `tests/unidade/veiculos.test.ts` e `lancha.test.ts`.
 
 - **Dados:** `content/veiculos/*.json` traz física, medidas, lugar do banco, tampas, câmera, pintura e voz do motor. `vehicles/specs.ts` lista os prontos. Um veículo novo precisa do JSON, do modelo e de uma linha ali.
 - **`vehicles/ride.ts`:** junta corpo físico, imagem, vaga e o que a oficina fez. O jogo guarda uma lista, e o veículo *atual* é o que Marcus dirige ou o mais perto dele. Os outros dormem a mais de 82 m.
 - **Amassados (`vehicles/dent.ts`):** depois do passo da física, a batida vira pontos de contato, direção e mudança de velocidade. Uma função de posição empurra os pontos da lataria, então peças vizinhas se movem juntas. Triângulos grandes perto da batida são divididos. A tinta sai no miolo, lanternas apagam e vidros trincam. O estrago tem limite, e só o trecho mudado vai para a placa de vídeo.
 - **Moto:** duas rodas em linha com equilíbrio assistido. Só a imagem inclina. Batida forte derruba Marcus, que rola e levanta; a moto fica caída até alguém levantá-la.
+- **Empinada:** com a roda da frente no ar, o piloto joga o peso para a frente. Vale também com motor preparado.
+- **Lancha (`vehicles/boat.ts`):** não tem rodas. Seis pontos do casco empurram para cima conforme afundam, por isso a carga a faz assentar. O motor empurra pela popa e vira com o volante; sem motor nem velocidade ela quase não vira. Levanta a proa, plana, deita para dentro da curva e demora a parar. A esteira de espuma (`wake.ts`) é um desenho só.
+- **Cais (`world/harbor.ts`):** cinco, no mapa: Oeste e Leste em Manhattan, Brooklyn, Queens e Cais 9. Uma abertura na grade com dois postes deixa passar gente e não carro. Só se desce da lancha num cais. `world/channel.ts` guarda o que há na água: muros, pilares, píeres e o navio. No fim do mar uma corrente empurra de volta.
+- **Viatura:** a buzina liga e desliga a sirene e as luzes. Ainda não há perseguição: é da etapa 5.
 - **Porta-malas:** primeiro abre, depois carrega ou descarrega, e fecha sozinho quando Marcus se afasta.
 - **Oficina Boone (Queens):** 12 cores, 4 acabamentos e melhorias de motor, freios, pneus e suspensão em 3 níveis, que mudam os números da física (`vehicles/tuning.ts`). Grátis até a etapa 8. Pintura e melhorias ficam guardadas no aparelho, quando ele deixa.
 - **Som:** todo sintetizado. Cada veículo tem harmônicos, batida, válvulas, turbo e buzina próprios; o caminhão solta ar do freio e apita na ré.
-- **Ainda simplificado:** carros estacionados na rua não amassam, só empurram e são empurrados; amassado não muda a direção do carro; as rodas não furam.
+- **Ainda simplificado:** quem cai na água volta para a rua, porque nadar não existe; as ondas balançam o casco, mas a superfície da água é plana; a lancha não vai à oficina; carros estacionados na rua não amassam, só empurram e são empurrados; amassado não muda a direção do carro; as rodas não furam.
 
 Trânsito distante segue trilhos sem física; ganha física completa ao chegar perto ou sofrer contato.
 
