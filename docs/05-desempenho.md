@@ -284,6 +284,22 @@ O relatório do teste ganhou: placa de vídeo, se o nível foi automático ou ma
 
 **O que mudou:** uma malha grande agora vai sozinha para a placa, nunca junto com outras no mesmo quadro. E o "Teste de desempenho" passou a listar cada travada: o segundo em que ocorreu, o tempo do processador, quantos MB foram enviados e se a resolução trocou. Se ela voltar, o relatório aponta a causa.
 
+### Etapa 4, quatro veículos (medido na máquina de testes, 30/12/2026)
+
+Volta completa de carro no quarteirão, máximo por quadro. O limite do nível não mudou.
+
+| Nível | Desenhos | Limite | Triângulos | Limite |
+|---|---|---|---|---|
+| Essencial | 114 | 150 | 202.319 | 250 mil |
+| Equilibrado | 167 | 350 | 426.497 | 700 mil |
+| Cinema | 181 | 800 | 467.036 | 2 milhões |
+
+- **Código do jogo, dirigindo:** 0,93 ms por quadro, contra 0,73 ms antes da etapa 4.
+- **Batida:** 3 a 8,5 ms no quadro em que amassa; a primeira da partida, 24,6 ms.
+- **Modelos dos veículos:** 1,2 MB, de 10 MB permitidos.
+- **Testes:** 77 de unidade e 59 de jogo. Com três rodando juntos, o passeio de carregamento passou do limite uma vez (13,9 ms de 12); sozinho, deu 3,4 ms.
+- **Falta medir** no iPhone e no computador do diretor.
+
 ### Primeiro teste em aparelho real
 
 Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.
