@@ -79,11 +79,11 @@ export class CarView {
 export class RideShade {
   readonly mesh: InstancedMesh; private readonly m = new Matrix4(); private readonly k = new Vector3(); private readonly f = new Vector3(); private readonly r = new Vector3(); private readonly u = new Vector3(); private readonly p = new Vector3();
   constructor(n: number) { this.mesh = new InstancedMesh(shadeGeometry(1, 1), shadeMaterial(), n); this.mesh.renderOrder = 3; this.mesh.frustumCulled = false; this.mesh.name = 'sombra de contato'; }
-  /** A sombra fica deitada no chão: segue a ladeira, mas nunca a inclinação da moto. `floor`: altura do piso quando o veículo está tombado. */
-  set(i: number, s: VehicleSpec, pos: Vector3, rot: Quaternion, show: boolean, floor?: number | null): void {
-    const { f, r, u, m, p } = this; if (!show || floor === null) m.makeScale(0, 0, 0); else {
-      f.set(0, 0, 1).applyQuaternion(rot); if (floor !== undefined) { if (f.x * f.x + f.z * f.z < 0.04) f.set(0, 1, 0).applyQuaternion(rot); f.y = 0; f.normalize(); } r.crossVectors(Y, f).normalize(); u.crossVectors(f, r); if (floor === undefined && s.kind !== 'moto') { u.copy(Y).applyQuaternion(rot); r.crossVectors(u, f); }
-      if (floor === undefined) p.copy(pos).addScaledVector(u, modelY(s) + 0.03).addScaledVector(f, (s.size.front - s.size.rear) / 2); else p.set(pos.x, floor + 0.03, pos.z); m.makeBasis(r, u, f).scale(this.k.set(s.shade[0], 1, s.shade[1])).setPosition(p);
+  /** A sombra fica deitada no chão que as rodas tocam: segue a ladeira, mas não a moto que inclina nem a frente que empina. `floor`: altura do piso quando o veículo está tombado. */
+  set(i: number, r: { spec: VehicleSpec; car: Vehicle; pos: Vector3; rot: Quaternion }, show: boolean, floor?: number | null): void {
+    const { f, r: x, u, m, p } = this, s = r.spec; if (!show || floor === null) m.makeScale(0, 0, 0); else {
+      if (floor !== undefined) { u.copy(Y); p.set(r.pos.x, floor, r.pos.z); } else if (r.car.floor(u, p)) { const high = r.pos.dot(u) - p.dot(u); p.copy(r.pos).addScaledVector(u, -high); } else { u.copy(Y).applyQuaternion(r.rot); p.copy(r.pos).addScaledVector(u, modelY(s)); }
+      f.set(0, 0, 1).applyQuaternion(r.rot); x.crossVectors(u, f); if (x.lengthSq() < 0.04) x.set(1, 0, 0).applyQuaternion(r.rot).addScaledVector(u, -x.dot(u)); x.normalize(); f.crossVectors(x, u).normalize(); x.crossVectors(u, f); p.addScaledVector(u, 0.03); if (floor === undefined) p.addScaledVector(f, (s.size.front - s.size.rear) / 2); m.makeBasis(x, u, f).scale(this.k.set(s.shade[0], 1, s.shade[1])).setPosition(p);
     } this.mesh.setMatrixAt(i, m); this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

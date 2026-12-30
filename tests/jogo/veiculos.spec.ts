@@ -83,3 +83,9 @@ for (const tier of ['equilibrado', 'cinema'] as const) test(`batidas de verdade 
     } return out;
   }, tier); expect(r.map((q) => q.bad)).toEqual([0, 0, 0, 0]); expect(Math.min(...r.map((q) => q.hits))).toBeGreaterThan(0); expect(e).toEqual([]);
 });
+test('a sombra da moto fica no chão quando ela empina e quando inclina', async ({ page: p }) => {
+  const e = await open(p); await p.click('text=Jogar'); await mode(p, 'pe'); const r = await p.evaluate(() => {
+    const g = jogo as unknown as { loop: { stop(): void; advance(t: number): void }; skipRender: boolean; rides: (typeof jogo.rides)[number][]; take(r: unknown): void; seatNow(): void; input: { script: unknown }; shade: { mesh: import('three').InstancedMesh } }, r = g.rides[3]!; g.loop.stop(); g.skipRender = true; g.take(r); g.seatNow(); r.put({ x: -42, y: 0, z: 30, yaw: Math.PI });
+    let pitch = 0, lean = 0, tilt = 0, off = 0; const go = (s: number, throttle: number, steer: number): void => { g.input.script = { drive: { throttle, brake: 0, steer, handbrake: false } }; for (let i = 0; i < s * 60; i++) { g.loop.advance(1 / 60); const m = g.shade.mesh.instanceMatrix.array, k = 48, l = Math.hypot(m[k + 8]!, m[k + 9]!, m[k + 10]!); pitch = Math.max(pitch, Math.abs(r.pos.clone().set(0, 0, 1).applyQuaternion(r.rot).y)); lean = Math.max(lean, Math.abs(r.car.lean)); tilt = Math.max(tilt, Math.abs(m[k + 1]! / m[k]!), Math.abs(m[k + 9]! / l)); off = Math.max(off, Math.abs(m[k + 13]! - 0.03)); } }; go(1.2, 1, 0); go(0.4, 0.4, 0.5); go(0.5, 0.4, -0.5); return { pitch, lean, tilt, off };
+  }); expect(r.pitch).toBeGreaterThan(0.1); expect(r.lean).toBeGreaterThan(0.2); expect(r.tilt).toBeLessThan(0.02); expect(r.off).toBeLessThan(0.03); expect(e).toEqual([]);
+});

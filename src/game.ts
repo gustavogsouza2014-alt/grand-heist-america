@@ -187,7 +187,7 @@ export class Game {
   }
   /** Desenha os veículos do jogador: detalhe completo só para o dele e para os que estão perto. */
   /** Sombra de contato: tombado ou no chão, procura o piso embaixo. */
-  private cast(i: number, show: boolean): void { const r = this.rides[i]!, lying = show && (r.car.fallen || !r.car.upright()); this.shade.set(i, r.spec, r.pos, r.rot, show, lying ? this.physics.groundAt(r.pos.x, r.pos.z, r.pos.y + 0.2, 3, 0.1, r.car.body) ?? null : undefined); }
+  private cast(i: number, show: boolean): void { const r = this.rides[i]!, lying = show && (r.car.fallen || !r.car.upright()); this.shade.set(i, r, show, lying ? this.physics.groundAt(r.pos.x, r.pos.z, r.pos.y + 0.2, 3, 0.1, r.car.body) ?? null : undefined); }
   private drawRides(dt: number, driving: boolean): void {
     const cam = this.camera.cam.position, near = TIERS[this.settings.tier].carNear * 0.55; this.rides.forEach((r, i) => { const d = cam.distanceTo(r.pos), mine = r === this.ride, show = d < (mine ? 130 : 110); r.view.root.visible = show; this.cast(i, show); if (!show) return; const busy = r.view.trunkOpen > 0 || r.view.trunkAngle > 0.02 || r.view.doorAngle > 0.02 || (mine && this.mode !== 'pe'); r.dent(dt); r.view.update(dt, r.car, r.pos, r.rot, mine && driving, busy || d < near); });
   }

@@ -130,6 +130,11 @@ export class Vehicle {
     })); if (!pts.length) return;
     const t = this.body.translation(), q = this.body.rotation(), y = modelY(this.base), local = (p: { x: number; y: number; z: number }): V3 => { const r = unspin(q, { x: p.x - t.x, y: p.y - t.y, z: p.z - t.z }); return [r.x, r.y - y, r.z]; }, l = unspin(q, dir); if (!this.blow || this.blow.dv < dv) this.blow = { points: pts.map(local), dir: [l.x, l.y, l.z], dv };
   }
+  /** Chão sob as rodas que tocam nele: direção média em `n`, ponto médio em `c`. Falso no ar ou logo depois de mudar de lugar. */
+  floor(n: { x: number; y: number; z: number }, c: { x: number; y: number; z: number }): boolean {
+    let k = 0; n.x = n.y = n.z = c.x = c.y = c.z = 0; const t = this.body.translation(); for (let i = 0; i < this.wheels.length; i++) { if (!this.controller.wheelIsInContact(i)) continue; const a = this.controller.wheelContactNormal(i), b = this.controller.wheelContactPoint(i); if (!a || !b || Math.hypot(b.x - t.x, b.z - t.z) > this.base.size.rear + 1) continue; k++; n.x += a.x; n.y += a.y; n.z += a.z; c.x += b.x; c.y += b.y; c.z += b.z; }
+    const l = Math.hypot(n.x, n.y, n.z); if (!k || l < 1e-3 || n.y / l < 0.5) return false; n.x /= l; n.y /= l; n.z /= l; c.x /= k; c.y /= k; c.z /= k; return true;
+  }
   /** Volta para as rodas quando capota. */
   upright(): boolean { const q = this.body.rotation(); return 1 - 2 * (q.x * q.x + q.z * q.z) > 0.35; }
   reset(at: { x: number; y: number; z: number }, yaw: number): void { this.body.setTranslation(at, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.gear = 1; this.steer = this.lean = 0; this.fallen = false; this.blow = null; Object.assign(this.pre, { x: 0, y: 0, z: 0 }); this.latG = this.lonG = this.was.x = this.was.z = 0; this.prev = { x: 0, y: 0, z: 0 }; }
