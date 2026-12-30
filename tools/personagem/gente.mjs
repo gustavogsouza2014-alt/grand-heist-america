@@ -1,0 +1,34 @@
+// Reduz as pessoas a três níveis de detalhe e grava o arquivo do jogo. Uso: node gente.mjs PASTA_DO_gente.py SAIDA_DO_JOGO
+import { readFileSync, writeFileSync } from 'node:fs';
+import { Document, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+const [src, out] = process.argv.slice(2), meta = JSON.parse(readFileSync(`${src}/gente.json`)), b = readFileSync(`${src}/gente.bin`), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
+const LOD = [5200, 1800, 420], doc = new Document(), B = doc.createBuffer(), S = doc.createScene();
+const PARTS = { 0: 1 };
+for (const p of meta.pessoas) {
+  const V = new Float32Array(buf, p.V, p.n * 3), N = new Float32Array(buf, p.N, p.n * 3), UV = new Float32Array(buf, p.UV, p.n * 2), J = new Uint8Array(buf, p.J, p.n * 4), W = new Float32Array(buf, p.W, p.n * 4), R = new Uint8Array(buf, p.R, p.n), K = new Uint8Array(buf, p.K, p.n), T = new Uint32Array(buf, p.T, p.t * 3), at = [];
+  // rosto e mãos perdem menos detalhe que a roupa: contam como se fossem maiores
+  const head = meta.ossos.indexOf('head'), big = new Float32Array(V.length), w = new Float32Array(p.n); for (let i = 0; i < p.n; i++) { let h = 0; for (let k = 0; k < 4; k++) if (J[i * 4 + k] === head) h += W[i * 4 + k]; w[i] = h; } const hj = p.juntas[head];
+  const scaled = (g) => { for (let i = 0; i < p.n; i++) { const k = 1 + (g - 1) * w[i] * (R[i] === 7 || R[i] === 0 ? 1 : 0.35); for (let a = 0; a < 3; a++) big[i * 3 + a] = hj[a] + (V[i * 3 + a] - hj[a]) * k; } return big; };
+  const attr = new Float32Array(p.n * 5); for (let i = 0; i < p.n; i++) { attr.set([N[i * 3], N[i * 3 + 1], N[i * 3 + 2], UV[i * 2] * 8, UV[i * 2 + 1] * 4], i * 5); }
+  const by = new Map(); for (let t = 0; t < T.length; t += 3) { const k = K[T[t]] * 16 + R[T[t]]; (by.get(k) ?? by.set(k, []).get(k)).push(T[t], T[t + 1], T[t + 2]); }
+  const area = (l) => { let s = 0; for (let t = 0; t < l.length; t += 3) { const [a, c, d] = [l[t] * 3, l[t + 1] * 3, l[t + 2] * 3], u = [big[c] - big[a], big[c + 1] - big[a + 1], big[c + 2] - big[a + 2]], v = [big[d] - big[a], big[d + 1] - big[a + 1], big[d + 2] - big[a + 2]]; s += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]); } return s; };
+  LOD.forEach((goal, l) => {
+    scaled([3, 2.2, 1.5][l]); const groups = [...by].map(([k, ix]) => ({ k, ix: new Uint32Array(ix) })).filter((g) => l < 2 || (g.k >> 4) !== 1), base = groups.filter((g) => g.k >> 4 === 0), total = base.reduce((s, g) => s + Math.sqrt(area(g.ix)), 0), idx = [];
+    for (const g of groups) { const opt = g.k >> 4 > 0, share = Math.sqrt(area(g.ix)) / total, want = Math.max(opt ? [260, 110, 36][l] : [60, 30, 12][l], goal * (opt ? 0.04 : share * [0.97, 0.95, 0.9][l])); let r = g.ix; if (r.length / 3 > want) { r = MeshoptSimplifier.simplifyWithAttributes(g.ix, big, 3, attr, 5, [0.35, 0.35, 0.35, 0.6, 0.6].map((x) => x * (l ? 0.6 : 1)), null, Math.round(want) * 3, 1)[0]; if (r.length / 3 > want * 1.25) r = MeshoptSimplifier.simplifySloppy(g.ix, big, 3, null, Math.round(want) * 3, 1)[0]; } if (r.length) idx.push(...r); }
+    const map = new Map(), ix = new Uint32Array(idx.length); idx.forEach((v, i) => { if (!map.has(v)) map.set(v, map.size); ix[i] = map.get(v); }); const n = map.size, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), jo = new Uint8Array(n * 4), we = new Uint8Array(n * 4), rk = new Uint8Array(n * 4);
+    for (const [o, i] of map) { pos.set(V.subarray(o * 3, o * 3 + 3), i * 3); nor.set(N.subarray(o * 3, o * 3 + 3), i * 3); uv.set(UV.subarray(o * 2, o * 2 + 2), i * 2); jo.set(J.subarray(o * 4, o * 4 + 4), i * 4); const q = [...W.subarray(o * 4, o * 4 + 4)].map((x) => Math.round(x * 255)); q[0] += 255 - q[0] - q[1] - q[2] - q[3]; we.set(q, i * 4); rk.set([R[o], K[o], 0, 0], i * 4); }
+    const [re, un] = MeshoptEncoder.reorderMesh(new Uint32Array(ix), true, true), put = (a, k, T2) => { const r = new T2(un * k); for (let i = 0; i < n; i++) if (re[i] !== 0xffffffff) for (let c = 0; c < k; c++) r[re[i] * k + c] = a[i * k + c]; return r; }, ixr = new Uint16Array(ix.length); { const src2 = new Uint32Array(ix), [m2] = MeshoptEncoder.reorderMesh(src2, true, true); void m2; for (let i = 0; i < ix.length; i++) ixr[i] = src2[i]; }
+    const acc = (a, t, nn = false) => doc.createAccessor().setArray(a).setType(t).setNormalized(nn).setBuffer(B), q16 = (a, s) => Int16Array.from(a, (x) => Math.round(Math.max(-1, Math.min(1, x / s)) * 32767)), P = put(pos, 3, Float32Array), Q = put(nor, 3, Float32Array), U = put(uv, 2, Float32Array);
+    const prim = doc.createPrimitive().setIndices(acc(ixr, 'SCALAR')).setAttribute('POSITION', acc(q16(P, 2.2), 'VEC3', true)).setAttribute('NORMAL', acc(Int8Array.from(Q, (x) => Math.round(x * 127)), 'VEC3', true)).setAttribute('TEXCOORD_0', acc(Uint16Array.from(U, (x) => Math.round(x * 65535)), 'VEC2', true)).setAttribute('_OSSOS', acc(put(jo, 4, Uint8Array), 'VEC4')).setAttribute('_PESOS', acc(put(we, 4, Uint8Array), 'VEC4', true)).setAttribute('_TIPO', acc(put(rk, 4, Uint8Array), 'VEC4'));
+    S.addChild(doc.createNode(`${p.id}_${l}`).setMesh(doc.createMesh(`${p.id}_${l}`).addPrimitive(prim))); at.push(ixr.length / 3);
+  }); console.log(p.id, at.join(' / '));
+}
+// movimentos: um ponto por osso e quadro (giro sem o último número, sempre positivo) e o caminho do quadril
+const mov = JSON.parse(readFileSync(`${src}/movimentos.json`)), mb = readFileSync(`${src}/movimentos.bin`), mv = mb.buffer.slice(mb.byteOffset, mb.byteOffset + mb.length), nq = mov.linhas * meta.ossos.length * 3, dots = (n, a) => S.addChild(doc.createNode(n).setMesh(doc.createMesh(n).addPrimitive(doc.createPrimitive().setMode(0).setAttribute('POSITION', a))));
+dots('giros', doc.createAccessor().setArray(new Int16Array(mv, 0, nq)).setType('VEC3').setNormalized(true).setBuffer(B)); dots('quadril', doc.createAccessor().setArray(new Float32Array(mv.slice(nq * 2))).setType('VEC3').setBuffer(B));
+const { ossos, pais, pessoas } = meta; S.setExtras({ movimentos: { fps: mov.fps, linhas: mov.linhas, clipes: mov.clipes }, ossos, pais, escala: 2.2, pessoas: pessoas.map(({ id, sexo, tipo, extras, origem, altura, pernas, juntas }) => ({ id, sexo, tipo, extras, origem, altura, pernas, juntas })) });
+doc.createExtension(KHRMeshQuantization).setRequired(true); doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+writeFileSync(out, await new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }).writeBinary(doc));

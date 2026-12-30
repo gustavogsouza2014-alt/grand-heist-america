@@ -28,6 +28,10 @@ Página de cada item: `https://polyhaven.com/a/NOME`.
 |---|---|---|
 | Corpo, pele, olhos, sobrancelhas e roupa | MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) | CC0 |
 | Botas `toigo_ankle_boots_male` | MargaretToigo, comunidade MakeHuman | CC0 |
+| Pedestres e policiais: corpos, peles, olhos, cabelos e a maior parte das roupas | MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) | CC0 |
+| Pedestres: suéter, camiseta, regata, calça de lã, sapatilhas, botas e corte chanel (`toigo_*`) | MargaretToigo, comunidade MakeHuman | CC0 |
+| Pedestres: polo `namuhekam_male_polo_shirt` | Namuhekam, comunidade MakeHuman | CC0 |
+| Pedestres: calça `cortu_cargo_pants` | Cortu Johnstone, comunidade MakeHuman | CC0 |
 | Animações (Universal Animation Library) | Quaternius | CC0 |
 
 ## Fontes: SIL Open Font License
