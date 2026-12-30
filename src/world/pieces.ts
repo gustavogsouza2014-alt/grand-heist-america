@@ -13,8 +13,10 @@ export function buildLamp(l: Mesher, light: Mesher, glow: Mesher): void {
 }
 export const LAMP_HEAD = { y: 8.1, z: 2.6 };
 /** Semáforo na origem, com o braço para -x e a caixa virada para +z. */
-export function buildSignal(l: Mesher): void { l.tube([0, 0, 0], [0, 5.95, 0], 0.11, 0.08, STEEL, 7); l.tube([0, 5.55, 0], [-4.2, 5.85, 0], 0.06, 0.04, STEEL, 5); l.box(-4.2, 4.9, 0, 0.36, 1.05, 0.26, [0.05, 0.07, 0.06]); }
+export function buildSignal(l: Mesher): void { l.tube([0, 0, 0], [0, 5.95, 0], 0.11, 0.08, STEEL, 7); l.tube([0, 5.55, 0], [-4.2, 5.85, 0], 0.06, 0.04, STEEL, 5); l.box(-4.2, 4.9, 0, 0.36, 1.05, 0.26, [0.05, 0.07, 0.06]); /* caixa do sinal de pedestres */ l.box(0, 2.35, 0, 0.36, 0.42, 0.36, [0.05, 0.07, 0.06]); }
 export const SIGNAL_HEAD = { x: -4.2, y: 5.75, z: 0.14 };
+/** Sinal de pedestres: altura do centro e distância do poste até o vidro. */
+export const WALK_HEAD = { y: 2.56, out: 0.186, size: 0.3 };
 /** Banco de praça, virado para +z. */
 export function buildBench(l: Mesher): void { const w: RGB = [0.15, 0.09, 0.05]; for (const x of [-0.75, 0.75]) l.box(x, 0, 0, 0.07, 0.42, 0.45, STEEL); for (let i = 0; i < 3; i++) l.box(0, 0.42, -0.15 + i * 0.16, 1.8, 0.05, 0.13, w); for (let i = 0; i < 2; i++) l.box(0, 0.58 + i * 0.17, -0.27, 1.8, 0.12, 0.04, w); }
 /** Cone de obra, com a base na origem. */
