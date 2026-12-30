@@ -80,7 +80,20 @@ export class MarcusView {
     this.lean = damp(this.lean, w.turn * run * 0.12, 6, dt); this.root.children[0]!.rotation.z = -this.lean; const g = gaze ?? { yaw: 0, pitch: 0 }; this.look.yaw = damp(this.look.yaw, clamp(g.yaw, -1.05, 1.05), 4.5, dt); this.look.pitch = damp(this.look.pitch, clamp(g.pitch, -0.35, 0.3), 4.5, dt);
     // coluna mais ereta que nas animações de origem; o pescoço compensa e ele segue olhando para a frente
     const w1 = (c: Clip): number => this.get(c).getEffectiveWeight(), back = w1('andar') * 0.05 + w1('trotar') * 0.13 + (w1('agachado') + w1('agachado_andar')) * 0.2; for (const b of ['spine001', 'spine002', 'spine003']) this.twist(b, 0, -back); this.twist('neck', 0, back * 1.5); this.twist('head', 0, back * 1.2);
-    this.twist('neck', this.look.yaw * 0.38, this.look.pitch * 0.3); this.twist('head', this.look.yaw * 0.5, this.look.pitch * 0.6); if (this.seat > 0.01) this.sit();
+    this.twist('neck', this.look.yaw * 0.38, this.look.pitch * 0.3); this.twist('head', this.look.yaw * 0.5, this.look.pitch * 0.6); this.relax((1 - this.seat) * (1 - one)); if (this.seat > 0.01) this.sit();
+  }
+  /** Mãos soltas a pé: punho na linha do antebraço e dedos levemente curvados, mais fechados no mindinho e na corrida. */
+  private relax(k: number): void {
+    if (k < 0.01) return; this.root.updateMatrixWorld(true); const run = this.get('trotar').getEffectiveWeight();
+    for (const s of ['L', 'R'] as const) {
+      const B = (n: string): Bone | undefined => this.bones.get(this.bn(n, s)), P = (b: Bone): Vector3 => b.getWorldPosition(new Vector3()), fa = B('forearm'), h = B('hand'), mid = B('f_middle01'), ix = B('f_index01'), pk = B('f_pinky01'); if (!fa || !h || !mid || !ix || !pk) continue;
+      const arm = P(h).sub(P(fa)).normalize(); this.aim(h, P(mid).sub(P(h)), arm.clone(), 0.85 * k);
+      const m = s === 'L' ? 1 : -1, dir = P(mid).sub(P(h)).normalize(), palmOf = (): Vector3 => dir.clone().cross(P(pk).sub(P(ix))).normalize().multiplyScalar(-m);
+      // palma voltada para a coxa e um pouco para trás, não para a frente
+      const now = palmOf(), want = new Vector3(-m, 0, -0.45).applyQuaternion(this.root.getWorldQuaternion(new Quaternion())); want.addScaledVector(dir, -want.dot(dir)).normalize(); this.turn(h, dir, clamp(Math.atan2(now.clone().cross(want).dot(dir), now.dot(want)), -1.1, 1.1) * 0.8 * k);
+      const palm = palmOf(), hinge = dir.clone().cross(palm).normalize();
+      for (const [i, n] of ['f_index', 'f_middle', 'f_ring', 'f_pinky'].entries()) { const c = (1 + i * 0.12) * (1 + run * 0.75), b1 = B(`${n}01`), b2 = B(`${n}02`), b3 = B(`${n}03`); if (!b1 || !b2 || !b3) continue; const to = (a: number): Vector3 => dir.clone().multiplyScalar(Math.cos(a)).addScaledVector(palm, Math.sin(a)); this.aim(b1, P(b2).sub(P(b1)), to(0.28 * c), k); this.aim(b2, P(b3).sub(P(b2)), to(0.8 * c), k); this.turn(b3, hinge, 0.3 * c * k); }
+    }
   }
   /**
    * Devolve os ossos ajustados à pose pura da animação. O mixer só regrava um osso quando o valor animado muda;
