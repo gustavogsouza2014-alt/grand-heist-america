@@ -51,6 +51,8 @@ type Clip = 'parado' | 'andar' | 'trotar' | 'agachado' | 'agachado_andar' | 'dir
 export class MarcusView {
   readonly root = new Group(); readonly mats: MeshStandardMaterial[] = []; private readonly mixer: AnimationMixer; private readonly act = new Map<Clip, AnimationAction>(); private phase = 0; private readonly bones = new Map<string, Bone>(); private readonly q = new Quaternion(); private readonly e = new Vector3();
   private seat = 0; private look = { yaw: 0, pitch: 0 }; private oneShot: AnimationAction | null = null; private lean = 0; seated = false; steer = 0; /** 1 inteiro, 0 invisível; a sombra continua. */ readonly show = { value: 1 }; onStep: ((run: boolean) => void) | null = null;
+  /** Pontos do mundo que mãos e pés seguram, com o peso `on` de 0 a 1. `q`: direção do veículo. */ readonly hold = { on: 0, L: new Vector3(), R: new Vector3(), FL: new Vector3(), FR: new Vector3(), feet: false, q: new Quaternion() };
+  /** Como ele senta em cada veículo. */ stance: 'sedã' | 'baixo' | 'alto' | 'moto' = 'sedã';
   /** Sentado no carro, a sombra do próprio carro já cobre a dele. */
   shade(on: boolean): void { this.root.traverse((o) => { if ((o as Mesh).isMesh) o.castShadow = on; }); }
   constructor(model: Object3D, clips: AnimationClip[]) {
@@ -86,8 +88,25 @@ export class MarcusView {
   private unpose(): void { this.pure.forEach((q, b) => b.quaternion.copy(q)); this.pure.clear(); }
   /** Gira um osso no espaço do personagem, por cima da animação. */
   private twist(name: string, yaw: number, pitch: number, roll = 0): void { const b = this.bones.get(name); if (!b?.parent) return; if (!this.pure.has(b)) this.pure.set(b, b.quaternion.clone()); const pq = b.parent.getWorldQuaternion(new Quaternion()), rq = this.root.getWorldQuaternion(new Quaternion()), local = pq.clone().invert().multiply(rq); this.q.setFromAxisAngle(this.e.set(0, 1, 0), yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), pitch)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), roll)); b.quaternion.premultiply(local.clone().multiply(this.q).multiply(local.invert())); b.updateMatrixWorld(true); }
-  /** Ajusta a pose ao banco baixo do sedã: pernas estendidas, mãos acompanham o volante. */
-  private sit(): void { const k = this.seat; for (const s of ['L', 'R']) { const f = (n: string): string => this.bones.has(`${n}.${s}`) ? `${n}.${s}` : `${n}${s}`; this.twist(f('thigh'), 0, -0.2 * k); this.twist(f('shin'), 0, -0.52 * k); const d = (s === 'L' ? 1 : -1) * this.steer * k; this.twist(f('upper_arm'), 0, -d * 0.34 + 0.05 * k); } this.twist('head', 0, 0.1 * k); }
+  private bn(n: string, s: 'L' | 'R'): string { return this.bones.has(`${n}.${s}`) ? `${n}.${s}` : `${n}${s}`; }
+  /** Ajusta a pose ao veículo: no sedã e no esportivo, pernas estendidas; no caminhão, sentado alto; na moto, inclinado para o guidão. */
+  private sit(): void {
+    const k = this.seat, P = { sedã: [-0.2, -0.52, 0], baixo: [-0.24, -0.6, -0.04], alto: [0.02, -0.14, 0.03], moto: [0, 0, 0.1] }[this.stance]; for (const s of ['L', 'R'] as const) { this.twist(this.bn('thigh', s), 0, P[0]! * k); this.twist(this.bn('shin', s), 0, P[1]! * k); if (this.stance === 'sedã') { const d = (s === 'L' ? 1 : -1) * this.steer * k; this.twist(this.bn('upper_arm', s), 0, -d * 0.34 + 0.05 * k); } }
+    if (P[2]) for (const b of ['spine001', 'spine002', 'spine003']) this.twist(b, 0, P[2] * k); this.twist('head', 0, (0.1 - P[2]! * 1.5) * k); if (this.hold.on > 0.01) this.reach();
+  }
+  /** Leva mãos (e pés, na moto) até onde devem ficar, dobrando cotovelos e joelhos para o lado certo. */
+  private reach(): void {
+    const h = this.hold; this.root.updateMatrixWorld(true); const out = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyQuaternion(h.q);
+    for (const [s, m, p] of [['L', 1, h.L], ['R', -1, h.R]] as const) { const a = this.bones.get(this.bn('upper_arm', s)); if (!a) continue; const o = a.getWorldPosition(new Vector3()).sub(p).setLength(0.075); this.limb(this.bn('upper_arm', s), this.bn('forearm', s), this.bn('hand', s), p.clone().add(o), out(m * (this.stance === 'moto' ? 0.8 : 0.55), -1, -0.2), h.on); }
+    if (h.feet) for (const [s, m, p] of [['L', 1, h.FL], ['R', -1, h.FR]] as const) { this.limb(this.bn('thigh', s), this.bn('shin', s), this.bn('foot', s), p.clone().add(out(0, 0.085, -0.06)), out(m * 0.45, 0.6, 1), h.on); }
+  }
+  private readonly va = new Vector3(); private readonly vb = new Vector3(); private readonly vc = new Vector3(); private readonly tq = new Quaternion();
+  private aim(b: Bone, from: Vector3, to: Vector3, k: number): void { if (!this.pure.has(b)) this.pure.set(b, b.quaternion.clone()); const r = this.tq.setFromUnitVectors(from.normalize(), to.normalize()); if (k < 1) r.slerp(new Quaternion(), 1 - k); const pq = b.parent!.getWorldQuaternion(new Quaternion()); b.quaternion.premultiply(pq.clone().invert().multiply(r).multiply(pq)); b.updateMatrixWorld(true); }
+  /** Dois ossos até um ponto; `pole` diz para onde a junta aponta. */
+  private limb(A: string, B: string, C: string, goal: Vector3, pole: Vector3, k: number): void {
+    const a = this.bones.get(A), b = this.bones.get(B), c = this.bones.get(C); if (!a || !b || !c) return; const pa = a.getWorldPosition(this.va), pb = b.getWorldPosition(this.vb), pc = c.getWorldPosition(this.vc), l1 = pa.distanceTo(pb), l2 = pb.distanceTo(pc), d = goal.clone().sub(pa), D = clamp(d.length(), Math.abs(l1 - l2) + 0.02, (l1 + l2) * 0.985); d.normalize(); const x = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), side = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(), elbow = d.clone().multiplyScalar(x * l1).addScaledVector(side, l1 * Math.sqrt(Math.max(0, 1 - x * x))), end = d.clone().multiplyScalar(D).add(pa);
+    this.aim(a, pb.clone().sub(pa), elbow, k); b.getWorldPosition(pb); c.getWorldPosition(pc); this.aim(b, pc.clone().sub(pb), end.sub(pb), k);
+  }
   /** Mede onde fica o quadril na pose de dirigir, para encaixar no banco. */
   measureSeat(): Vector3 { const w = [...this.act.values()].map((a) => a.getEffectiveWeight()); this.act.forEach((a, k) => a.setEffectiveWeight(k === 'dirigir' ? 1 : 0)); this.mixer.update(0.001); this.root.updateMatrixWorld(true); const h = this.hips().applyMatrix4(this.root.matrixWorld.clone().invert()); [...this.act.values()].forEach((a, i) => a.setEffectiveWeight(w[i]!)); return h; }
   hips(): Vector3 { return (this.bones.get('hips') ?? this.root).getWorldPosition(new Vector3()); }

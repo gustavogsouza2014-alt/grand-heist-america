@@ -7,6 +7,7 @@ export const layout = data as unknown as {
   roads: { west: [number, number]; east: [number, number]; north: [number, number]; south: [number, number] };
   limits: { x: [number, number]; z: [number, number] };
   start: { marcus: [number, number, number]; marcusYaw: number; car: [number, number, number]; carYaw: number };
+  /** Vagas dos outros veículos do jogador: x, z e direção. */ garage: Record<string, [number, number, number]>;
   sun: { azimuth: number; elevation: number }; lots: Lot[]; parked: Parked[];
 };
 export interface Rect { x0: number; x1: number; z0: number; z1: number }

@@ -24,7 +24,7 @@ const PHYS = 90, PHYS_OUT = 120, /** Quanto de malha entra em cena por quadro, e
 
 /** Carrega e descarrega a cidade em volta do jogador, aos poucos. */
 export class Stream {
-  readonly sectors = new Map<Shell['key'], Unit>(); readonly near = new Map<Cell['key'], Unit>(); private readonly bodies = new Map<Cell['key'], RAPIERNS.Collider[]>(); radius = 90; far = 430; detailShadows = false; fine = 90; /** Maior fatia de trabalho já feita em um quadro, em ms. */ worst = 0;
+  readonly sectors = new Map<Shell['key'], Unit>(); readonly near = new Map<Cell['key'], Unit>(); private readonly bodies = new Map<Cell['key'], RAPIERNS.Collider[]>(); radius = 90; far = 430; detailShadows = false; fine = 90; /** Malha enviada à placa no último quadro, em bytes. */ sent = 0; /** Maior fatia de trabalho já feita em um quadro, em ms. */ worst = 0;
   private worker: Worker | null = null; private next = 1; private readonly asked = new Map<number, { u: Unit; at: number }>(); private fresh: Mesh[] = []; private readonly seen = { x: 1e9, z: 1e9, ax: 1e9, az: 1e9, cx: 1e9, cz: 1e9, key: '' }; private readonly shown = { x: 1e9, z: 1e9 }; private readonly sided: { mesh: Mesh; sides: number[]; rect: Rect }[] = [];
   constructor(private readonly scene: Scene, private readonly physics: Physics, private readonly mats: Record<Bucket, Material>) { for (const g of grids) for (const s of shoreSolids(g)) physics.box(s); { const { x0, x1, z0, z1 } = WORLD, y = 40, h = 60; for (const [x, z, hx, hz] of [[x0 + 10, (z0 + z1) / 2, 2, 1200], [(x0 + x1) / 2, z0 + 10, 1800, 2]] as const) physics.box({ x, y, z, hx, hy: h, hz, friction: 0 }); } for (const p of homePosts()) physics.post(p.x, 0, p.z, p.r, p.h); }
   /** Liga o processo que monta as malhas. Se o aparelho não deixar, tudo continua sendo montado aqui, em fatias. */
@@ -50,8 +50,9 @@ export class Stream {
   }
   /** Trabalha até `ms` milissegundos, do mais perto para o mais longe. Com tempo de sobra (`ms` enorme), termina tudo aqui mesmo. */
   work(ms: number, x: number, z: number): void {
-    const t0 = performance.now(), all = ms > 1e6; for (const m of this.fresh) m.frustumCulled = true; this.fresh.length = 0; const l: { u: Unit; d: number }[] = []; for (const u of this.sectors.values()) if (u.job || u.parts.length) l.push({ u, d: rectDistance(u.rect, x, z) }); for (const u of this.near.values()) if (u.job || u.parts.length) l.push({ u, d: rectDistance(u.rect, x, z) + 1 }); if (!l.length) return; l.sort((a, b) => a.d - b.d);
-    let sent = 0; for (const { u } of l) { while (u.parts.length && (all || sent < LOAD)) sent += this.attach(u, !all); if (!all && sent >= LOAD) break; }
+    const t0 = performance.now(), all = ms > 1e6; this.sent = 0; for (const m of this.fresh) m.frustumCulled = true; this.fresh.length = 0; const l: { u: Unit; d: number }[] = []; for (const u of this.sectors.values()) if (u.job || u.parts.length) l.push({ u, d: rectDistance(u.rect, x, z) }); for (const u of this.near.values()) if (u.job || u.parts.length) l.push({ u, d: rectDistance(u.rect, x, z) + 1 }); if (!l.length) return; l.sort((a, b) => a.d - b.d);
+    // nunca soma uma malha grande a outras no mesmo quadro: ela vai sozinha
+    let sent = 0; for (const { u } of l) { while (u.parts.length && (all || !sent || sent + bytes(u.parts[0]!.q) <= LOAD)) sent += this.attach(u, !all); if (!all && sent && (u.parts.length || sent >= LOAD)) break; } this.sent = sent;
     if (this.worker && !all) { for (const { u } of l) { if (this.asked.size >= ASK) break; if (!u.job || u.sent) continue; const id = (u.sent = this.next++); this.asked.set(id, { u, at: t0 }); this.worker.postMessage({ id, shell: u.shell, i: u.i } satisfies Order); } for (const a of this.asked.values()) if (t0 - a.at > 8000) { this.alone(); break; } }
     else for (const { u } of l) { while (u.job) { const r = u.job.next(); if (r.done) { u.job = null; u.sent = 0; u.parts = r.value; } if (!all && performance.now() - t0 >= ms) { this.worst = Math.max(this.worst, performance.now() - t0); return; } } while (all && u.parts.length) this.attach(u, false); }
     this.worst = Math.max(this.worst, performance.now() - t0);

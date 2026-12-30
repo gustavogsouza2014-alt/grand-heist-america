@@ -4,6 +4,7 @@
   "roads": { "west": [-50.5, -34.5], "east": [34.5, 45.5], "north": [-61.5, -50.5], "south": [50.5, 61.5] },
   "limits": { "x": [-82, 77], "z": [-93, 93] },
   "start": { "marcus": [-31.7, 0.15, 3.5], "marcusYaw": 3.14159, "car": [-36.0, 0.9, -4.5], "carYaw": 3.14159 },
+  "garage": { "tamsin-vanta": [-36.0, 5.2, 3.14159], "brack-omner": [-49.0, -5.6, 0], "tamsin-ferrel": [-35.6, 10.6, 3.14159] },
   "sun": { "azimuth": -9, "elevation": 8 },
   "lots": [
     { "id": "A", "x": [-30, -4], "z": [-46, -24], "style": "pedra", "floors": 11, "setback": 8, "shops": [5, 0], "faces": "WN" },

@@ -28,8 +28,8 @@ export class Physics {
     const hit = this.world.castShape(from, { x: 0, y: 0, z: 0, w: 1 }, { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z }, new RAPIER.Ball(radius), 0, 1, true, undefined, groups, undefined, ignore);
     return hit ? Math.max(0, hit.time_of_impact) : 1;
   }
-  overlaps(x: number, y: number, z: number, hx: number, hy: number, hz: number, ignore?: RAPIER.RigidBody): boolean {
-    let found = false; this.world.intersectionsWithShape({ x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Cuboid(hx, hy, hz), () => { found = true; return false; }, undefined, GROUP.rayCar, undefined, ignore); return found;
+  overlaps(x: number, y: number, z: number, hx: number, hy: number, hz: number, ignore?: RAPIER.RigidBody, yaw = 0): boolean {
+    let found = false; this.world.intersectionsWithShape({ x, y, z }, { x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, new RAPIER.Cuboid(hx, hy, hz), () => { found = true; return false; }, undefined, GROUP.rayCar, undefined, ignore); return found;
   }
 }
 export { RAPIER };

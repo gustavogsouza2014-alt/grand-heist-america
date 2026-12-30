@@ -1,64 +1,5 @@
-"""Sedã Calder Norte, desenho original gerado por código. Uso: python calder_norte.py SAIDA.glb
-Eixos do jogo: x = esquerda, y = cima, z = frente. Metros."""
-import sys, math
-import bpy, bmesh
-import numpy as np
-from scipy.interpolate import PchipInterpolator as P
-from scipy.interpolate import CubicSpline
-
-bpy.ops.wm.read_factory_settings(use_empty=True)
-C = bpy.context
-def B(p): return (p[0], -p[2], p[1])
-
-MAT = {}
-def mat(n, col, rough=.5, metal=0., alpha=1., emit=None, coat=0):
-    m = bpy.data.materials.new(n); b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; b.inputs['Alpha'].default_value = alpha
-    if coat: b.inputs['Coat Weight'].default_value = coat; b.inputs['Coat Roughness'].default_value = .04
-    if emit: b.inputs['Emission Color'].default_value = (*emit, 1); b.inputs['Emission Strength'].default_value = 1
-    if alpha < 1: m.surface_render_method = 'BLENDED'
-    MAT[n] = m; return m
-mat('pintura', (.035, .075, .085), .32, .55, coat=1); mat('vidro', (.012, .016, .017), .04, 0, .45); mat('preto', (.012, .012, .013), .55); mat('borracha', (.018, .018, .019), .92)
-mat('cromo', (.55, .56, .56), .22, 1); mat('aro', (.36, .37, .38), .3, 1); mat('farol_vidro', (.05, .055, .06), .08, .3); mat('farol', (.9, .9, .85), .2, 0, emit=(1, .93, .8)); mat('lanterna', (.22, .008, .006), .14, 0, emit=(.5, .01, .005))
-mat('re', (.6, .6, .58), .25); mat('interior', (.045, .04, .036), .85); mat('couro', (.10, .078, .06), .7); mat('placa', (.80, .77, .68), .5); mat('disco', (.25, .25, .26), .4, .9); mat('seta', (.5, .16, .02), .25)
-
-def obj(n, verts, faces, m):
-    me = bpy.data.meshes.new(n); me.from_pydata([B(v) for v in verts], [], faces); me.materials.append(MAT[m]); o = bpy.data.objects.new(n, me); C.collection.objects.link(o)
-    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); return o
-def apply(o, mod): C.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=mod.name)
-def boolean(o, c, op, keep=False):
-    m = o.modifiers.new('b', 'BOOLEAN'); m.operation = op; m.object = c; m.solver = 'EXACT'; m.material_mode = 'TRANSFER'; apply(o, m)
-    if not keep: bpy.data.objects.remove(c)
-    return o
-def copy(o, m=None):
-    n = o.copy(); n.data = o.data.copy(); C.collection.objects.link(n)
-    if m: n.data.materials.clear(); n.data.materials.append(MAT[m])
-    return n
-def prism(poly, axis, a, b, m='preto'):
-    """Polígono extrudado. axis x: poly=(z,y); axis z: poly=(x,y); axis y: poly=(x,z)."""
-    f = {'x': lambda p, t: (t, p[1], p[0]), 'z': lambda p, t: (p[0], p[1], t), 'y': lambda p, t: (p[0], t, p[1])}[axis]; n = len(poly)
-    return obj('c', [f(p, a) for p in poly] + [f(p, b) for p in poly], [list(range(n))[::-1], list(range(n, 2 * n))] + [[i, (i + 1) % n, (i + 1) % n + n, i + n] for i in range(n)], m)
-def rounded(poly, r, k=5):
-    out = []; n = len(poly)
-    for i in range(n):
-        p, a, b = (np.array(poly[j], float) for j in (i, i - 1, (i + 1) % n)); da, db = a - p, b - p; R = min(r, .45 * np.linalg.norm(da), .45 * np.linalg.norm(db))
-        s, e = p + da / np.linalg.norm(da) * R, p + db / np.linalg.norm(db) * R
-        out += [tuple((1 - t) ** 2 * s + 2 * t * (1 - t) * p + t * t * e) for t in np.linspace(0, 1, k)]
-    return out
-def frame(poly, w):
-    q = np.array(poly); c = q.mean(0); n = len(q); out = []
-    for i in range(n):
-        t = q[(i + 1) % n] - q[i - 1]; t = t / (np.linalg.norm(t) + 1e-9); nn = np.array([t[1], -t[0]]); 
-        if nn @ (q[i] - c) < 0: nn = -nn
-        out.append(q[i] - nn * w)
-    return [tuple(x) for x in out]
-def cyl(c, r, a, b, n=40, m='preto'):
-    return prism([(c[0] + r * math.cos(t), c[1] + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)], 'x', a, b, m)
-def box(c, s, m, bev=0, seg=2):
-    x, y, z = c; a, b, d = s[0] / 2, s[1] / 2, s[2] / 2
-    o = obj('box', [(x + i * a, y + j * b, z + k * d) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)], [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]], m)
-    if bev: q = o.modifiers.new('v', 'BEVEL'); q.width = bev; q.segments = seg; apply(o, q)
-    return o
+"""Sedã Calder Norte, desenho original gerado por código. Uso: python calder_norte.py SAIDA.glb"""
+from comum import *
 
 # ---------- linhas do carro ----------
 ZF, ZR = 2.36, -2.38; AX_F, AX_R = 1.42, -1.40; WR = .335
@@ -125,12 +66,12 @@ door_f = rounded([(.80, .90), (.86, .62), (.80, .275), (-.27, .275), (-.27, 1.1)
 for s in (1, -1):
     for d in (door_f, door_r): gap(d, 'x', s * .80, s * 1.0)
 gap(rounded([(-.80, .86), (.80, .86), (.735, 2.12), (-.735, 2.12)], .09), 'y', .70, 1.2)
-gap(rounded([(-.68, -1.72), (.68, -1.72), (.66, -2.6), (-.66, -2.6)], .05), 'y', .86, 1.2)
 for z0, z1 in ((1.72, 1.7255), (-1.7455, -1.74)):  # para-choques
     for s in (1, -1): boolean(body, prism([(z0, .15), (z1, .15), (z1 + .07 * (1 if z0 > 0 else -1), .70), (z0 + .07 * (1 if z0 > 0 else -1), .70)], 'x', s * .80, s * 1.0), 'DIFFERENCE')
 def piece(poly, axis, a, b, m, inset=0.):
     """Separa um pedaço da própria superfície com outro material."""
-    c = prism(poly, axis, a, b, m); p = copy(body, m); boolean(p, c, 'INTERSECT', True); boolean(body, c, 'DIFFERENCE')
+    c = prism(poly, axis, a, b, 'interior' if m == 'lanterna' else m); p = copy(body, m)  # o fundo da lanterna aparece dentro do porta-malas
+    boolean(p, c, 'INTERSECT', True); boolean(body, c, 'DIFFERENCE')
     if inset: p.location = B((0, 0, -inset if a > 0 else inset))
     return p
 parts = []
@@ -141,6 +82,13 @@ for s in (1, -1):
 parts.append(piece(rounded([(-.40, .505), (-.44, .69), (.44, .69), (.40, .505)], .03), 'z', 2.0, 2.6, 'preto', .035))
 parts.append(piece(rounded([(-.62, .27), (-.56, .40), (.56, .40), (.62, .27)], .03), 'z', 2.0, 2.6, 'preto', .04))
 parts.append(piece(rounded([(-.60, .30), (-.56, .41), (.56, .41), (.60, .30)], .03), 'z', -2.0, -2.6, 'preto', .02))
+
+# porta-malas: tampa em peça própria, caixa funda por baixo e carga visível
+LID = rounded([(-.68, -1.72), (.68, -1.72), (.66, -2.6), (-.66, -2.6)], .05); LIP = .94
+lid = copy(body); boolean(lid, prism(frame(LID, .004), 'y', LIP + .004, 1.3), 'INTERSECT'); under = copy(body, 'interior'); under.location = B((0, -.026, .026)); boolean(lid, under, 'DIFFERENCE')
+WELL = rounded([(-.60, -1.80), (.60, -1.80), (.56, -2.27), (-.56, -2.27)], .05)
+for poly, y in ((LID, LIP), (WELL, .42)): boolean(body, prism(poly, 'y', y, 1.3, 'interior'), 'DIFFERENCE')
+load = crates([(-.27, .43, -2.03, .46, .20, .36), (.27, .43, -2.03, .44, .26, .38), (-.24, .64, -2.04, .38, .18, .30)])
 
 # ---------- detalhes ----------
 def surf_z(x, y, front=True):  # onde a pele está, visto de frente ou de trás
@@ -177,14 +125,12 @@ DOOR = [door, dglass]
 D += [box((0, .25, -.2), (1.46, .03, 1.98), 'interior'), box((0, .86, .66), (1.44, .20, .34), 'interior', .05, 3), box((0, .45, .15), (.22, .40, .95), 'interior', .04, 3), box((.37, .965, .56), (.36, .07, .16), 'preto', .025, 3), box((0, .93, .50), (.24, .13, .02), 'preto', .008)]
 for x in (.37, -.37):
     D += [box((x, .365, -.14), (.50, .19, .54), 'couro', .06, 4), box((x, .575 + .19, -.455), (.48, .66, .13), 'couro', .06, 4), box((x, 1.155, -.56), (.25, .16, .08), 'couro', .04, 4)]
-    o = D[-2]; o.data.transform(__import__('mathutils').Matrix.Translation((0, .455, .47)) @ __import__('mathutils').Matrix.Rotation(math.radians(-10), 4, 'X') @ __import__('mathutils').Matrix.Translation((0, -.455, -.47)))
+    o = D[-2]; o.data.transform(Matrix.Translation((0, .455, .47)) @ Matrix.Rotation(math.radians(-10), 4, 'X') @ Matrix.Translation((0, -.455, -.47)))
 D += [box((0, .42, -1.0), (1.30, .20, .50), 'couro', .06, 4), box((0, .76, -1.24), (1.30, .56, .14), 'couro', .06, 4)]
 # volante em objeto próprio
-def torus(R, r, m, nu=36, nv=10): return obj('volante', [((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)) for a in np.linspace(0, 2 * math.pi, nu, endpoint=False) for b in np.linspace(0, 2 * math.pi, nv, endpoint=False)], [[i * nv + j, i * nv + (j + 1) % nv, (i + 1) % nu * nv + (j + 1) % nv, (i + 1) % nu * nv + j] for i in range(nu) for j in range(nv)], m)
 st = [torus(.182, .015, 'preto'), box((0, 0, .02), (.13, .10, .05), 'preto', .02, 3), box((0, 0, .008), (.34, .028, .014), 'preto', .005), box((0, -.09, .008), (.03, .16, .014), 'preto', .005)]
 
 # ---------- roda ----------
-def lathe(prof, m, n=48): return obj('roda', [(x, r * math.cos(t), r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False) for x, r in prof], [[i * len(prof) + j, i * len(prof) + j + 1, (i + 1) % n * len(prof) + j + 1, (i + 1) % n * len(prof) + j] for i in range(n) for j in range(len(prof) - 1)], m)
 tw = .11; wheel = [lathe([(-tw + .01, .232), (-tw, .262), (-tw - .004, .295), (-tw + .012, .322), (-tw + .035, WR), (-.034, WR), (-.032, WR - .008), (-.026, WR - .008), (-.024, WR), (.024, WR), (.026, WR - .008), (.032, WR - .008), (.034, WR), (tw - .035, WR), (tw - .012, .322), (tw + .004, .295), (tw, .262), (tw - .01, .232)], 'borracha', 56),
     lathe([(-.10, .238), (-.095, .225), (.075, .222), (.098, .236), (.104, .236), (.104, .226), (.088, .216), (-.09, .214)], 'aro', 48), lathe([(.02, .16), (.028, .16), (.028, .06), (.02, .06)], 'disco', 36), lathe([(.0, .001), (.075, .001), (.078, .028), (.066, .036), (.05, .062), (.0, .07)], 'aro', 30)]
 for k in range(5):  # cinco raios duplos
@@ -196,14 +142,7 @@ for k in range(5):  # cinco raios duplos
         o = obj('raio', v, [[i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j] for i in range(2) for j in range(4)] + [[3, 2, 1, 0], [8, 9, 10, 11]], 'aro'); q = o.modifiers.new('v', 'BEVEL'); q.width = .004; q.segments = 1; apply(o, q); wheel.append(o)
 for k in range(5): a = (k + .5) * 2 * math.pi / 5; wheel.append(box((.062, .045 * math.cos(a), .045 * math.sin(a)), (.012, .012, .012), 'cromo', .003))
 
-def join(objs, name, angle=32):
-    objs = [o for o in objs if len(o.data.polygons)]; bpy.ops.object.select_all(action='DESELECT')
-    for o in objs: o.select_set(True); C.view_layer.objects.active = o
-    bpy.ops.object.transform_apply(location=True); 
-    if len(objs) > 1: bpy.ops.object.join()
-    o = C.view_layer.objects.active; o.name = name; o.data.name = name
-    bpy.ops.object.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(angle)); w = o.modifiers.new('w', 'WEIGHTED_NORMAL'); w.keep_sharp = True; apply(o, w); return o
-car = join([body, shell, *trims, *parts, *D], 'carroceria'); gl = join([glass], 'vidros', 60); vo = join(st, 'volante'); vo.location = B((.37, .955, .415)); vo.rotation_euler = (math.radians(-24), 0, 0)
+car = join([body, shell, *trims, *parts, *D], 'carroceria'); gl = join([glass], 'vidros', 60); vo = join(st, 'volante'); vo.location = B((.37, .955, .415)); vo.rotation_euler = (math.radians(24), 0, 0)
 ro = join(wheel, 'roda', 40); po = join([*DOOR, *DP], 'porta'); C.scene.cursor.location = B((.90, .60, .80)); bpy.ops.object.select_all(action='DESELECT'); po.select_set(True); C.view_layer.objects.active = po; bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
-for o in (car, gl, vo, ro, po): o.data.calc_loop_triangles(); print(o.name, len(o.data.loop_triangles), 'triângulos', [m.name for m in o.data.materials][:20])
-bpy.ops.export_scene.gltf(filepath=sys.argv[1], export_format='GLB', export_apply=True, export_yup=True, export_texcoords=False, export_animations=False)
+ma = join([lid], 'mala'); ca = join(load, 'carga')
+save((car, gl, vo, ro, po, ma, ca))
