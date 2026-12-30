@@ -6,7 +6,9 @@ export const LOOP: readonly (readonly [number, number])[] = [[-39.4, -14], [-39.
 /** Desvia da obra que ocupa a faixa da direita perto de Corliss. */
 const dodge = (l: Point[]): Point[] => l.map(([x, z]) => (Math.abs(x + 39.4) < 0.6 && z > -58 && z < -16 ? [z > -54 && z < -26 ? -42.8 : -41, z] : [x, z]));
 /** Passeio do teste de desempenho: Centro, borda do parque e volta por Dunmore, cruzando bastante cidade nova. */
-export const TOUR: readonly Point[] = dodge(lanePath([[4, 9], [4, 8], [4, 7], [4, 6], [5, 6], [6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [5, 10], [4, 10], [4, 9], [4, 8]])).filter((p, i) => i > 6 || p[1] < -16);
+/** Cruzamentos da volta padrão. */
+export const TOUR_NODES: readonly (readonly [number, number])[] = [[4, 9], [4, 8], [4, 7], [4, 6], [5, 6], [6, 6], [6, 7], [6, 8], [6, 9], [6, 10], [5, 10], [4, 10], [4, 9], [4, 8]];
+export const TOUR: readonly Point[] = dodge(lanePath(TOUR_NODES as [number, number][])).filter((p, i) => i > 6 || p[1] < -16);
 /** Contorna a ilha e cruza os três distritos. Só para os testes. */
 export const GRAND: readonly Point[] = dodge(lanePath([[4, 9], [4, 8], [4, 7], [4, 6], [4, 5], [4, 4], [4, 3], [4, 2], [4, 1], [4, 0], [3, 0], [2, 0], [1, 0], [0, 0], ...Array.from({ length: 17 }, (_, j) => [0, j + 1] as [number, number]), ...Array.from({ length: 9 }, (_, i) => [i + 1, 17] as [number, number]), ...Array.from({ length: 11 }, (_, j) => [9, 16 - j] as [number, number]), [8, 6], [7, 6], [7, 7], [7, 8], [7, 9], [7, 10], [7, 11], [7, 12], [7, 13], [7, 14], [6, 14], [5, 14], [4, 14], [4, 13], [4, 12], [4, 11], [4, 10], [4, 9], [4, 8]])).filter((p, i) => i > 6 || p[1] < -16);
 export class Autopilot {

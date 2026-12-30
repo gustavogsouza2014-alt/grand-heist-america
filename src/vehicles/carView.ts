@@ -7,20 +7,21 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bodywork, fuse, glazing, joints, PART, type Coat, type Finish, type Joints, type Lights } from './fuse';
 import { Push, Shell } from './dent';
 import { modelY, wheelAt, type Blow, type Vehicle, type VehicleSpec } from './vehicle';
+import type { Mover } from '../ai/folk';
 import type { Parked } from '../world/layout';
 
 /** Pintura com verniz, igual no carro do jogador e nos estacionados. */
 const paint = (color: string): MeshStandardMaterial => new MeshStandardMaterial({ color, roughness: 0.24, metalness: 0.45, envMapIntensity: 1.35 });
-const shadeGeometry = (w = 2.9, l = 5.7): PlaneGeometry => new PlaneGeometry(w, l).rotateX(-Math.PI / 2) as PlaneGeometry;
-const shadeMaterial = (): MeshBasicMaterial => new MeshBasicMaterial({ map: carShadeTexture(), color: '#000000', transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+export const shadeGeometry = (w = 2.9, l = 5.7): PlaneGeometry => new PlaneGeometry(w, l).rotateX(-Math.PI / 2) as PlaneGeometry;
+export const shadeMaterial = (): MeshBasicMaterial => new MeshBasicMaterial({ map: carShadeTexture(), color: '#000000', transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
 
 /** Silhueta lateral do veículo, um pouco menor que ele para não manchar a própria lataria. */
 export function profile(s: VehicleSpec): BufferGeometry { return mergeGeometries(s.silhouette.map(({ w, p }) => { const q = new Shape(); p.forEach(([z, y], i) => (i ? q.lineTo(z, y) : q.moveTo(z, y))); return new ExtrudeGeometry(q, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(-Math.PI / 2); }))!; }
 /** Faz uma malha existir só no mapa de sombra, sem custo na imagem. */
 export function shadowOnly(m: InstancedMesh, n: number): void { m.count = 0; m.onBeforeShadow = () => { m.count = n; }; m.onAfterShadow = () => { m.count = 0; }; }
 
-const finishOf = (m: MeshStandardMaterial): Finish => m.name === 'pintura' ? { color: m.color, rough: 0.24, metal: 0.45, env: 1.35, glow: 0, paint: true } : { color: m.color, rough: m.roughness, metal: m.metalness, env: ['cromo', 'aro'].includes(m.name) ? 1.4 : 1, glow: m.name === 'lanterna' ? 1 : m.name === 'farol' ? 2 : m.name === 'giroflex' ? 3 : 0 };
-const DARK: Finish = { color: new Color('#0d1112'), rough: 0.05, metal: 0.2, env: 1.7, glow: 0 };
+export const finishOf = (m: MeshStandardMaterial): Finish => m.name === 'pintura' ? { color: m.color, rough: 0.24, metal: 0.45, env: 1.35, glow: 0, paint: true } : { color: m.color, rough: m.roughness, metal: m.metalness, env: ['cromo', 'aro'].includes(m.name) ? 1.4 : 1, glow: m.name === 'lanterna' ? 1 : m.name === 'farol' ? 2 : m.name === 'giroflex' ? 3 : 0 };
+export const DARK: Finish = { color: new Color('#0d1112'), rough: 0.05, metal: 0.2, env: 1.7, glow: 0 };
 /** Acabamentos da oficina: aspereza, metal e reflexo da pintura. */
 export const FINISHES = { metalica: ['Metálica', 0.24, 0.45, 1.35], lisa: ['Lisa', 0.2, 0.04, 1.15], fosca: ['Fosca', 0.62, 0.12, 0.8], perolada: ['Perolada', 0.16, 0.72, 1.5] } as const;
 export type FinishName = keyof typeof FINISHES;
@@ -122,6 +123,8 @@ export class ParkedCars {
     if (moved) { this.cast.instanceMatrix.needsUpdate = this.blob.instanceMatrix.needsUpdate = true; for (const c of this.coverMeshes) c.mesh.instanceMatrix.needsUpdate = true; }
   }
   get state(): { x: number; y: number; z: number; moved: number; sleeping: boolean }[] { return this.bodies.flatMap((b, i) => { const t = b.translation(), p = this.list[i]; return p ? [{ x: t.x, y: t.y, z: t.z, moved: Math.hypot(t.x - p.at[0]!, t.z - p.at[1]!), sleeping: b.isSleeping() }] : []; }); }
+  /** Estacionados que saíram da vaga: o trânsito precisa desviar deles. */
+  loose(): Mover[] { return this.bodies.flatMap((b, i) => { const p = this.list[i]; if (!p) return []; const t = b.translation(), r = b.rotation(); return Math.hypot(t.x - p.at[0]!, t.z - p.at[1]!) > 0.7 ? [{ id: 600 + i, x: t.x, z: t.z, yaw: Math.atan2(2 * (r.x * r.z + r.w * r.y), 1 - 2 * (r.x * r.x + r.y * r.y)), vx: 0, vz: 0, w: 0.92, front: 2.35, rear: 2.35, player: false }] : []; }); }
   /** Escolhe, a cada quadro, quais carros aparecem e com quanto detalhe. */
   update(cam: PerspectiveCamera, near: number): void { cam.updateMatrixWorld(); this.fr.setFromProjectionMatrix(this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const seen = this.list.some((p, i) => { if (!p || i < this.cars) return false; const t = this.bodies[i]!.translation(); this.box.center.set(t.x, t.y + 0.7, t.z); this.box.radius = 2.7; return this.box.center.distanceTo(cam.position) < 100 && this.fr.intersectsSphere(this.box); }); for (const c of this.coverMeshes) c.mesh.visible = seen; const n = [0, 0]; for (const a of this.at) { if (!a.on) continue; this.box.set(a.p, 2.7); if (!this.fr.intersectsSphere(this.box)) continue; const l = a.p.distanceTo(cam.position) < near ? 0 : 1, i = n[l]!++; this.sets[l]!.forEach((m, k) => { m.setMatrixAt(i, a.m); if (k === 0) m.setColorAt(i, a.c); }); } this.sets.forEach((s, l) => s.forEach((m, k) => { m.count = n[l]!; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; if (k === 0) m.instanceColor!.needsUpdate = true; })); }
   /** Todos visíveis: usado ao capturar reflexos. */
