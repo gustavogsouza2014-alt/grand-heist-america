@@ -5,7 +5,8 @@
   "limits": { "x": [-82, 77], "z": [-93, 93] },
   "start": { "marcus": [-31.7, 0.15, 3.5], "marcusYaw": 3.14159, "car": [-36.0, 0.9, -4.5], "carYaw": 3.14159 },
   "garage": { "tamsin-vanta": [-36.0, 5.2, 3.14159], "brack-omner": [-49.0, -5.6, 0], "tamsin-ferrel": [-35.6, 10.6, 3.14159],
-    "orvane-selm": [-36.0, 26.5, 3.14159], "orvane-kestra": [-49.0, 30.8, 0], "calder-bastio": [-49.0, 8.7, 0], "brack-ridgel": [-49.0, 16.0, 0] },
+    "orvane-selm": [-36.0, 26.5, 3.14159], "orvane-kestra": [-49.0, 30.8, 0], "calder-bastio": [-49.0, 8.7, 0], "brack-ridgel": [-49.0, 16.0, 0],
+    "brack-dolven": [-49.0, -29.6, 0], "calder-patrulha": [-49.0, -21.6, 0], "tamsin-cobre": [-35.6, 14.2, 3.14159] },
   "sun": { "azimuth": -9, "elevation": 8 },
   "lots": [
     { "id": "A", "x": [-30, -4], "z": [-46, -24], "style": "pedra", "floors": 11, "setback": 8, "shops": [5, 0], "faces": "WN" },

@@ -17,13 +17,13 @@ def equipar(body, door, shell, D, DP, front, rear):
     def dentro(z, y, q): n = len(q); return sum((q[i][1] > y) != (q[i - 1][1] > y) and z < (q[i - 1][0] - q[i][0]) * (y - q[i][1]) / (q[i - 1][1] - q[i][1]) + q[i][0] for i in range(n)) % 2 == 1
     pele = lambda y, z: next((h[1][0] for h in (o.ray_cast(B((3, y, z)), B((-1, 0, 0))) for o in (door, body)) if h[0]), .92)
     marks = []
-    for k, z, txt, h in ((1, -.27, 'POLICE', .135), (-1, -.27, 'POLICE', .135), (1, -1.93, '27', .10), (-1, -1.93, '27', .10)): marks.append((k, z, deitar(letras(txt, h, 'preto' if h > .12 else 'dourado'), 0, .60 if h > .12 else .66, z, k, pele)))
+    for k, z, txt, h in ((1, .27, 'POLICE', .135), (-1, .27, 'POLICE', .135), (1, -1.93, '27', .10), (-1, -1.93, '27', .10)): marks.append((k, z, deitar(letras(txt, h, 'letreiro' if h > .12 else 'dourado'), 0, .60 if h > .12 else .66, z, k, pele)))
     for o in (body, door):
         me = o.data; me.materials.append(MAT['branco']); w = len(me.materials) - 1; pt = [i for i, m in enumerate(me.materials) if m.name == 'pintura']
         for f in me.polygons:
             c = f.center
             if f.material_index in pt and abs(c.x) > .74 and any(dentro(-c.y, c.z, q) for q in (front, rear)): f.material_index = w
-    for _, _, o in marks: D.append(o)
+    for k, z, o in marks: (DP if k > 0 and z > 0 else D).append(o)  # o letreiro do lado do motorista abre com a porta
     # barra de luzes no teto: metade vermelha, metade azul, com refletor no meio
     y0 = 1.452; D += [box((0, y0 + .012, -.30), (1.02, .024, .20), 'preto', .008), box((0, y0 + .052, -.30), (.16, .055, .22), 'cromo', .015)]
     for k in (1, -1):

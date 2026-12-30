@@ -1,6 +1,7 @@
 import type RAPIERNS from '@dimforge/rapier3d-compat';
 import { GROUP, RAPIER, type Physics } from '../physics/physics';
 import { approach, clamp, lerp } from '../core/math';
+import type { Hull } from './boat';
 
 export type V3 = [number, number, number];
 /** Peça que gira numa dobradiça. A posição é no modelo: chão em y 0, frente em z positivo. */
@@ -9,7 +10,7 @@ export interface Lid { part: 'porta' | 'mala' | 'mala2'; at: V3; axis: 'x' | 'y'
 export interface Voice { fire: number; mix: [number, number][]; bright: number; level: number; lope: number; air: number; rattle: number; whine: number; horn: number[] }
 /** Tudo que muda de um veículo para outro fica em content/veiculos. Medidas em metros, quilos e newtons. */
 export interface VehicleSpec {
-  kind: 'carro' | 'picape' | 'caminhao' | 'moto'; class: string; model: string; paint: string; finishing: string; /** Carga que Marcus põe de uma vez. */ cargo: number; /** Peso na ficha, quando o da física inclui o piloto. */ curb?: number;
+  kind: 'carro' | 'picape' | 'van' | 'caminhao' | 'moto' | 'lancha'; /** Só a lancha. */ hull?: Hull; /** Viatura: a buzina liga a sirene. */ siren?: boolean; class: string; model: string; paint: string; finishing: string; /** Carga que Marcus põe de uma vez. */ cargo: number; /** Peso na ficha, quando o da física inclui o piloto. */ curb?: number;
   size: { w: number; front: number; rear: number; h: number }; mount: number; hulls: { half: V3; at: [number, number]; round: number }[];
   seat: { at: V3; tilt: number }; rim: { at: V3; axis: number; radius: number; turn: number }; entry: { side: number; z: number; aside: [number, number] }; lids: Lid[]; /** Moto: manopla e pedaleira do lado esquerdo; o outro é espelhado. */ handle?: V3; peg?: V3;
   camera: { height: number; distance: number }; beam: V3; shade: [number, number]; silhouette: { w: number; p: [number, number][] }[]; /** Quanto a lataria cede numa batida. */ crush: number; voice: Voice;
@@ -36,9 +37,9 @@ export function torqueAt(spec: VehicleSpec, rpm: number): number {
 }
 
 /** Onde ficam as rodas: quatro, ou duas em linha na moto. */
-export const wheelAt = (s: VehicleSpec): [number, number][] => { const w = s.wheels; return w.track ? [[w.track, w.front], [-w.track, w.front], [w.track, w.rear], [-w.track, w.rear]] : [[0, w.front], [0, w.rear]]; };
+export const wheelAt = (s: VehicleSpec): [number, number][] => { const w = s.wheels; if (s.hull) return []; return w.track ? [[w.track, w.front], [-w.track, w.front], [w.track, w.rear], [-w.track, w.rear]] : [[0, w.front], [0, w.rear]]; };
 /** Altura do centro do corpo em relação ao chão, com a suspensão em repouso (valor negativo do modelo para o corpo). */
-export const modelY = (s: VehicleSpec): number => -(s.suspension.rest - s.mount - 9.81 / (wheelAt(s).length * s.suspension.stiffness) + s.wheels.radius);
+export const modelY = (s: VehicleSpec): number => s.hull ? s.mount : -(s.suspension.rest - s.mount - 9.81 / (wheelAt(s).length * s.suspension.stiffness) + s.wheels.radius);
 /** Uma batida, no espaço do modelo: onde pegou, para onde a lataria é empurrada e a mudança de velocidade (m/s). */
 export interface Blow { points: V3[]; dir: V3; dv: number }
 
@@ -113,6 +114,10 @@ export class Vehicle {
     if (n === 2) this.balance(rot, side, dt);
     c.updateVehicle(dt, undefined, 0xffff_0001, (o) => o.parent()?.handle !== this.body.handle);
     for (let i = 0; i < n; i++) { const locked = hand && !isFront(i) && av > 0.5; if (!locked) this.spin[i] = (this.spin[i]! + (v / s.wheels.radius) * dt) % (Math.PI * 2); this.travel[i] = c.wheelSuspensionLength(i) ?? s.suspension.rest; }
+    this.jolt();
+  }
+  /** Mudança brusca de velocidade desde o passo anterior. */
+  protected jolt(): void {
     const q = this.body.linvel(); this.impact = Math.hypot(q.x - this.prev.x, q.z - this.prev.z); this.prev = { x: q.x, y: q.y, z: q.z }; Object.assign(this.pre, q);
   }
   /** Velocidade um passo antes da batida. */
@@ -121,6 +126,8 @@ export class Vehicle {
   private balance(q: { x: number; y: number; z: number; w: number }, _side: number, dt: number): void {
     const w = this.body.angvel(), f = forward(q), turn = Math.atan2(this.speed * w.y, 9.81); this.lean += ((this.fallen ? 0 : clamp(turn, -0.82, 0.82)) - this.lean) * Math.min(1, dt * 7); if (this.fallen) return;
     const roll = Math.asin(clamp(2 * (q.x * q.y + q.w * q.z), -1, 1)), rate = w.x * f.x + w.z * f.z, I = this.mass * 0.24, k = -(roll * 170 + rate * 20) * I * dt; this.body.applyTorqueImpulse({ x: f.x * k, y: 0, z: f.z * k }, true);
+    // roda da frente no ar e a de trás no chão: o piloto joga o peso à frente e segura a empinada
+    if (this.controller.wheelIsInContact(1) && !this.controller.wheelIsInContact(0)) { const up = Math.asin(clamp(2 * (q.y * q.z - q.w * q.x), -1, 1)), r = -(w.x * f.z - w.z * f.x), g = Math.max(0, (up - 0.14) * 95 + r * 11) * this.mass * 0.3 * dt; this.body.applyTorqueImpulse({ x: f.z * g, y: 0, z: -f.x * g }, true); }
   }
   /** Depois do passo da física: se a velocidade mudou de repente, procura onde pegou. */
   after(): void {
@@ -140,6 +147,6 @@ export class Vehicle {
   reset(at: { x: number; y: number; z: number }, yaw: number): void { this.body.setTranslation(at, true); this.body.setRotation({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) }, true); this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true); this.gear = 1; this.steer = this.lean = 0; this.fallen = false; this.blow = null; Object.assign(this.pre, { x: 0, y: 0, z: 0 }); this.latG = this.lonG = this.was.x = this.was.z = 0; this.prev = { x: 0, y: 0, z: 0 }; }
   get yaw(): number { const q = this.body.rotation(); return Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)); }
 }
-function forward(q: { x: number; y: number; z: number; w: number }): { x: number; z: number } { const x = 2 * (q.x * q.z + q.w * q.y), z = 1 - 2 * (q.x * q.x + q.y * q.y), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; }
+export function forward(q: { x: number; y: number; z: number; w: number }): { x: number; z: number } { const x = 2 * (q.x * q.z + q.w * q.y), z = 1 - 2 * (q.x * q.x + q.y * q.y), l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; }
 function lateral(q: { x: number; y: number; z: number; w: number }, v: { x: number; y: number; z: number }): number { const x = 1 - 2 * (q.y * q.y + q.z * q.z), y = 2 * (q.x * q.y + q.w * q.z), z = 2 * (q.x * q.z - q.w * q.y); return v.x * x + v.y * y + v.z * z; }
 function unspin(q: { x: number; y: number; z: number; w: number }, v: { x: number; y: number; z: number }): { x: number; y: number; z: number } { const { x, y, z, w } = q, a = 2 * (z * v.y - y * v.z), b = 2 * (x * v.z - z * v.x), c = 2 * (y * v.x - x * v.y); return { x: v.x + w * a + (z * b - y * c), y: v.y + w * b + (x * c - z * a), z: v.z + w * c + (y * a - x * b) }; }

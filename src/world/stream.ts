@@ -7,6 +7,7 @@ import type { Order, Reply } from './builder';
 import { assemble, cells, shells, type Cell, type Part, type Shell } from './catalog';
 import { rectDistance } from './grid';
 import { homePosts, shoreSolids } from './ground';
+import { waterSolids } from './channel';
 import type { Rect } from './layout';
 import { geometryOf } from './geometry';
 import { bytes } from './mesher';
@@ -26,7 +27,7 @@ const PHYS = 90, PHYS_OUT = 120, /** Quanto de malha entra em cena por quadro, e
 export class Stream {
   readonly sectors = new Map<Shell['key'], Unit>(); readonly near = new Map<Cell['key'], Unit>(); private readonly bodies = new Map<Cell['key'], RAPIERNS.Collider[]>(); radius = 90; far = 430; detailShadows = false; fine = 90; /** Malha enviada à placa no último quadro, em bytes. */ sent = 0; /** Maior fatia de trabalho já feita em um quadro, em ms. */ worst = 0;
   private worker: Worker | null = null; private next = 1; private readonly asked = new Map<number, { u: Unit; at: number }>(); private fresh: Mesh[] = []; private readonly seen = { x: 1e9, z: 1e9, ax: 1e9, az: 1e9, cx: 1e9, cz: 1e9, key: '' }; private readonly shown = { x: 1e9, z: 1e9 }; private readonly sided: { mesh: Mesh; sides: number[]; rect: Rect }[] = [];
-  constructor(private readonly scene: Scene, private readonly physics: Physics, private readonly mats: Record<Bucket, Material>) { for (const g of grids) for (const s of shoreSolids(g)) physics.box(s); { const { x0, x1, z0, z1 } = WORLD, y = 40, h = 60; for (const [x, z, hx, hz] of [[x0 + 10, (z0 + z1) / 2, 2, 1200], [(x0 + x1) / 2, z0 + 10, 1800, 2]] as const) physics.box({ x, y, z, hx, hy: h, hz, friction: 0 }); } for (const p of homePosts()) physics.post(p.x, 0, p.z, p.r, p.h); }
+  constructor(private readonly scene: Scene, private readonly physics: Physics, private readonly mats: Record<Bucket, Material>) { for (const g of grids) for (const s of shoreSolids(g)) physics.box(s); for (const s of waterSolids()) physics.box(s); { const { x0, x1, z0, z1 } = WORLD, y = 40, h = 60; for (const [x, z, hx, hz] of [[x0 + 10, (z0 + z1) / 2, 2, 1200], [(x0 + x1) / 2, z0 + 10, 1800, 2]] as const) physics.box({ x, y, z, hx, hy: h, hz, friction: 0 }); } for (const p of homePosts()) physics.post(p.x, 0, p.z, p.r, p.h); }
   /** Liga o processo que monta as malhas. Se o aparelho não deixar, tudo continua sendo montado aqui, em fatias. */
   help(): void { try { const w = new Worker(new URL('./builder.ts', import.meta.url), { type: 'module' }); w.onmessage = (e: MessageEvent<Reply>) => this.receive(e.data); w.onerror = () => this.alone(); w.onmessageerror = () => this.alone(); this.worker = w; } catch { this.worker = null; } }
   get helped(): boolean { return !!this.worker; }

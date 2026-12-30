@@ -19,7 +19,7 @@ def mat(n, col, rough=.5, metal=0., alpha=1., emit=None, coat=0):
     if emit: b.inputs['Emission Color'].default_value = (*emit, 1); b.inputs['Emission Strength'].default_value = 1
     if alpha < 1: m.surface_render_method = 'BLENDED'
     m.use_fake_user = True; MAT[n] = m; return m
-mat('pintura', (.035, .075, .085), .32, .55, coat=1); mat('vidro', (.012, .016, .017), .04, 0, .45); mat('preto', (.012, .012, .013), .55); mat('borracha', (.018, .018, .019), .92)
+mat('pintura', (.035, .075, .085), .32, .55, coat=1); mat('vidro', (.012, .016, .017), .04, 0, .45); mat('preto', (.012, .012, .013), .55); mat('letreiro', (.012, .012, .013), .55); mat('borracha', (.018, .018, .019), .92)
 mat('cromo', (.55, .56, .56), .22, 1); mat('aro', (.36, .37, .38), .3, 1); mat('farol_vidro', (.05, .055, .06), .08, .3); mat('farol', (.9, .9, .85), .2, 0, emit=(1, .93, .8)); mat('lanterna', (.22, .008, .006), .14, 0, emit=(.5, .01, .005))
 mat('re', (.6, .6, .58), .25); mat('interior', (.045, .04, .036), .85); mat('couro', (.10, .078, .06), .7); mat('placa', (.80, .77, .68), .5); mat('disco', (.25, .25, .26), .4, .9); mat('caixa', (.30, .21, .12), .85); mat('lona', (.07, .085, .06), .9); mat('branco', (.62, .61, .57), .45); mat('seta', (.5, .16, .02), .25); mat('giroflex', (.10, .02, .08), .12); mat('dourado', (.62, .42, .12), .3, .9); mat('convés', (.36, .33, .27), .8)
 

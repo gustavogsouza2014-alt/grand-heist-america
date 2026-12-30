@@ -2,7 +2,8 @@ import { Random } from '../core/random';
 import type { BoxCollider } from '../physics/physics';
 import { buildLot, buildShell, mul, stoopAt, type Sink } from './buildings';
 import { parkPaths, pondOf } from './furniture';
-import { between, CURB as cb, GATE_W, hash, hi, lo, NAME_ROWS, QUAY, WALK, WATER_Y, type Block, type Gate, type Grid } from './grid';
+import { between, CURB as cb, DOCK_W, GATE_W, hash, hi, lo, NAME_ROWS, QUAY, WALK, WATER_Y, type Block, type Gate, type Grid } from './grid';
+import { buildDock, dockSolids } from './harbor';
 import { partNear, partShell, partSolids } from './kit';
 import type { Lot, Rect } from './layout';
 import type { Mesher, RGB } from './mesher';
@@ -45,8 +46,8 @@ function steps(l: Lot): BoxCollider[] {
 }
 /** Sempre presentes: o chão da região, o calçadão e a grade à beira d'água, abertos onde sai uma ponte. */
 export function shoreSolids(g: Grid): BoxCollider[] {
-  const { x0, x1, z0, z1 } = g.shore, over = g.id === 'porto' ? 0 : 12, out: BoxCollider[] = [{ x: (x0 + x1) / 2, y: -0.5, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + over, hy: 0.5, hz: (z1 - z0) / 2 + over, friction: 1 }], y = cb / 2 - 0.5, h = cb / 2 + 0.5;
-  for (const [side, edge, dir] of [['W', x0, -1], ['E', x1, 1], ['N', z0, -1], ['S', z1, 1]] as const) { const v = side === 'W' || side === 'E'; for (const [a, b] of between(v ? z0 : x0, v ? z1 : x1, g.gates, side)) { const c = (a + b) / 2, L = (b - a) / 2, q = edge - dir * 5, o = edge - dir * 0.5; out.push(v ? { x: q, y, z: c, hx: 5, hy: h, hz: L } : { x: c, y, z: q, hx: L, hy: h, hz: 5 }, v ? { x: o, y: 4, z: c, hx: 0.3, hy: 4, hz: L } : { x: c, y: 4, z: o, hx: L, hy: 4, hz: 0.3 }); } } return out;
+  const { x0, x1, z0, z1 } = g.shore, out: BoxCollider[] = [{ x: (x0 + x1) / 2, y: -0.5, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hy: 0.5, hz: (z1 - z0) / 2, friction: 1 }, ...dockSolids(g)], y = cb / 2 - 0.5, h = cb / 2 + 0.5;
+  for (const [side, edge, dir] of [['W', x0, -1], ['E', x1, 1], ['N', z0, -1], ['S', z1, 1]] as const) { const v = side === 'W' || side === 'E'; for (const [a, b] of between(v ? z0 : x0, v ? z1 : x1, g.gates, side)) { const c = (a + b) / 2, L = (b - a) / 2, q = edge - dir * 5, o = edge - dir * 0.5; out.push(v ? { x: q, y, z: c, hx: 5, hy: h, hz: L } : { x: c, y, z: q, hx: L, hy: h, hz: 5 }); for (const [m, n] of between(a, b, g.docks, side, DOCK_W)) out.push(v ? { x: o, y: 4, z: (m + n) / 2, hx: 0.3, hy: 4, hz: (n - m) / 2 } : { x: (m + n) / 2, y: 4, z: o, hx: (n - m) / 2, hy: 4, hz: 0.3 }); } } return out;
 }
 let lift = 0;
 /** Pintura e manchas no chão, um fio acima do asfalto. */
@@ -80,12 +81,13 @@ export function* buildSector(k: Sink, s: Sector): Generator<void> {
 }
 /** Calçadão, muro e grade do trecho de margem deste setor. */
 function shore(k: Sink, s: Sector): void {
-  const g = s.grid, SHORE = g.shore, NX = s.nx, NZ = s.nz, l = k.get('liso', ''), w = k.get('calcada', ''), R = s.rect, run = (horiz: boolean, edge: number, dir: number, a: number, b: number): void => {
-    const r: Rect = horiz ? { x0: a, x1: b, z0: Math.min(edge, edge - dir * 10), z1: Math.max(edge, edge - dir * 10) } : { z0: a, z1: b, x0: Math.min(edge, edge - dir * 10), x1: Math.max(edge, edge - dir * 10) }; flat(w, r, cb, 3, paved, 14); const inner = edge - dir * 10, L = b - a, c = (a + b) / 2, o = edge - dir * 0.5, bar = (y: number, h: number, t: number): void => { if (horiz) l.box(c, y, o, L, h, t, STEEL); else l.box(o, y, c, t, h, L, STEEL); };
+  const g = s.grid, SHORE = g.shore, NX = s.nx, NZ = s.nz, l = k.get('liso', ''), w = k.get('calcada', ''), R = s.rect, run = (horiz: boolean, edge: number, dir: number, a: number, b: number, side: Gate['side']): void => {
+    const r: Rect = horiz ? { x0: a, x1: b, z0: Math.min(edge, edge - dir * 10), z1: Math.max(edge, edge - dir * 10) } : { z0: a, z1: b, x0: Math.min(edge, edge - dir * 10), x1: Math.max(edge, edge - dir * 10) }; flat(w, r, cb, 3, paved, 14); const inner = edge - dir * 10, o = edge - dir * 0.5, bar = (y: number, h: number, t: number, L: number, c: number): void => { if (horiz) l.box(c, y, o, L, h, t, STEEL); else l.box(o, y, c, t, h, L, STEEL); };
     const face = (at: number, y0: number, y1: number, d: number, col: RGB): void => { const p = (q: number, y: number): P3 => (horiz ? [q, y, at] : [at, y, q]), f = horiz ? d > 0 : d < 0, [u, v] = f ? [a, b] : [b, a]; l.quad(p(u, y0), p(v, y0), p(v, y1), p(u, y1), [0, 0, 1, 0, 1, 1, 0, 1], [mul(col, 0.5), mul(col, 0.5), col, col]); }; face(inner, 0, cb, -dir, KERB_T); face(edge, WATER_Y - 0.5, cb, dir, [0.2, 0.2, 0.19]);
-    bar(1.1, 0.08, 0.1); bar(0.62, 0.04, 0.04); bar(cb, 0.18, 0.4); for (let q = a + 1.5; q < b; q += 3) k.get('fino', '').box(horiz ? q : o, cb, horiz ? o : q, 0.07, 0.95, 0.07, STEEL);
+    for (const [m, n] of between(a, b, g.docks, side, DOCK_W)) { const L = n - m, c = (m + n) / 2; bar(1.1, 0.08, 0.1, L, c); bar(0.62, 0.04, 0.04, L, c); bar(cb, 0.18, 0.4, L, c); for (const d of g.docks) if (d.side === side && (Math.abs(d.at - DOCK_W / 2 - n) < 0.01 || Math.abs(d.at + DOCK_W / 2 - m) < 0.01)) l.box(o, cb, d.at < c ? m : n, 0.14, 1.05, 0.14, STEEL); }
+    for (let q = a + 1.5; q < b; q += 3) if (!g.docks.some((d) => d.side === side && Math.abs(d.at - q) < DOCK_W / 2)) k.get('fino', '').box(horiz ? q : o, cb, horiz ? o : q, 0.07, 0.95, 0.07, STEEL);
   };
-  const along = (horiz: boolean, edge: number, dir: number, a: number, b: number, side: Gate['side']): void => { for (const [p, q] of between(a, b, g.gates, side)) run(horiz, edge, dir, p, q); };
+  const along = (horiz: boolean, edge: number, dir: number, a: number, b: number, side: Gate['side']): void => { for (const [p, q] of between(a, b, g.gates, side)) run(horiz, edge, dir, p, q, side); for (const d of g.docks) if (d.side === side && d.at >= a && d.at < b) buildDock(k, g, d); };
   if (s.a === 0) along(false, SHORE.x0, -1, R.z0, R.z1, 'W'); if (s.a === NX - 1) along(false, SHORE.x1, 1, R.z0, R.z1, 'E'); const x0 = s.a === 0 ? R.x0 + 10 : R.x0, x1 = s.a === NX - 1 ? R.x1 - 10 : R.x1; if (s.b === 0) along(true, SHORE.z0, -1, x0, x1, 'N'); if (s.b === NZ - 1) along(true, SHORE.z1, 1, x0, x1, 'S');
   // rua que atravessa o calçadão até a ponte: asfalto, meio-fio e faixas
   for (const q of g.gates) { const v = q.side === 'N' || q.side === 'S', c = g.gateRect(q), mx = (c.x0 + c.x1) / 2, mz = (c.z0 + c.z1) / 2; if (mx < R.x0 || mx > R.x1 || mz < R.z0 || mz > R.z1) continue; flat(k.get('asfalto', ''), c, 0, 4.2, worn, 5); const m = k.get('marca', ''), H = GATE_W / 2; for (const o of [-0.15, 0.15, -5.55, 5.55]) decal(m, v ? q.at + o : mx, v ? mz : q.at + o, v ? 0.12 : QUAY, v ? QUAY : 0.12, piece(Math.abs(o) < 1 ? MARK.yellow : MARK.white, 3)); for (const e of [-1, 1]) { const at = q.at + e * H, A: P3 = v ? [at, 0, c.z0] : [c.x0, 0, at], B: P3 = v ? [at, 0, c.z1] : [c.x1, 0, at], up = (p: P3): P3 => [p[0], cb, p[2]], f = v ? e > 0 : e < 0; if (f) l.quad(A, B, up(B), up(A), [0, 0, 1, 0, 1, 1, 0, 1], [KERB_D, KERB_D, KERB_T, KERB_T]); else l.quad(B, A, up(A), up(B), [0, 0, 1, 0, 1, 1, 0, 1], [KERB_D, KERB_D, KERB_T, KERB_T]); } }

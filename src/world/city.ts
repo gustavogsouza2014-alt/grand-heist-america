@@ -21,7 +21,7 @@ export const DISTRICT: Record<District, string> = { centro: 'Centro', financeiro
 export const district = (_: number, z: number): District => (z > 420 ? 'financeiro' : z < -225 ? 'norte' : 'centro');
 /** Travessias que saem da ilha: duas pontes a leste, o túnel e a ponte de Alder a oeste. */
 export const CROSS = { meridiano: -221, arcos: 322, tunel: 322, alder: -625 };
-export const manhattan = new Grid('manhattan', 'Manhattan', X, Z, { special: SPECIAL, home: HOME, areas: DISTRICT, district, gates: [{ side: 'E', at: CROSS.meridiano }, { side: 'E', at: CROSS.arcos }, { side: 'W', at: CROSS.tunel }, { side: 'W', at: CROSS.alder }], mood: { centro: { trees: 18, parked: 0.3, lamps: 27, signals: 1 }, financeiro: { trees: 26, parked: 0.3, lamps: 27, signals: 1 }, norte: { trees: 12, parked: 0.42, lamps: 27, signals: 1 } } });
+export const manhattan = new Grid('manhattan', 'Manhattan', X, Z, { special: SPECIAL, home: HOME, areas: DISTRICT, district, gates: [{ side: 'E', at: CROSS.meridiano }, { side: 'E', at: CROSS.arcos }, { side: 'W', at: CROSS.tunel }, { side: 'W', at: CROSS.alder }], docks: [{ side: 'W', at: 56, name: 'Cais Oeste' }, { side: 'E', at: 56, name: 'Cais Leste' }], mood: { centro: { trees: 18, parked: 0.3, lamps: 27, signals: 1 }, financeiro: { trees: 26, parked: 0.3, lamps: 27, signals: 1 }, norte: { trees: 12, parked: 0.42, lamps: 27, signals: 1 } } });
 export const SHORE: Rect = manhattan.shore, blocks: Block[] = manhattan.blocks;
 
 const SHOPS = 16;

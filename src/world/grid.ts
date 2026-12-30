@@ -11,6 +11,9 @@ export interface Block extends Rect { id: string; i0: number; i1: number; j0: nu
 /** Abertura na orla por onde sai uma ponte, o túnel ou uma rodovia. */
 export interface Gate { side: 'W' | 'E' | 'N' | 'S'; at: number }
 export const GATE_W = 12;
+/** Cais flutuante: abertura estreita na grade, só para quem está a pé. */
+export interface Dock { side: 'W' | 'E'; at: number; name: string }
+export const DOCK_W = 3.4;
 export interface Mood { /** Distância entre árvores; 0 tira todas. */ trees: number; parked: number; lamps: number; signals: number }
 export interface Special { i0: number; i1: number; j0: number; j1: number; kind: Kind }
 export const SEED = layout.seed, WALK = layout.sidewalk, CURB = layout.curb, WATER_Y = -2.6, QUAY = 10, /** Linhas do conjunto de placas de rua. */ NAME_ROWS = 34;
@@ -23,9 +26,9 @@ const nearest = (l: Road[], v: number): number => { let b = 0; l.forEach((r, i) 
 
 /** Região de ruas em malha, cercada por um calçadão com grade e aberturas para as pontes. */
 export class Grid {
-  /** Borda da região: calçadão, grade e água. */ readonly shore: Rect; readonly blocks: Block[] = []; readonly mood: Record<string, Mood> = {}; readonly areas: Record<string, string>; readonly gates: Gate[]; /** Primeira placa de rua desta malha no conjunto de placas. */ sign = 0; /** Avenidas sem vagas junto ao meio-fio. */ readonly noPark: number[] = []; private readonly cells = new Map<string, Block>();
-  constructor(readonly id: RegionId, readonly name: string, readonly X: Road[], readonly Z: Road[], o: { special?: Special[]; gates?: Gate[]; areas: Record<string, string>; district: (x: number, z: number) => string; mood: Record<string, Mood>; kind?: Kind; home?: { i: number; j: number } }) {
-    this.areas = o.areas; this.gates = o.gates ?? []; this.mood = o.mood; this.shore = { x0: lo(X[0]!) - QUAY, x1: hi(X.at(-1)!) + QUAY, z0: lo(Z[0]!) - QUAY, z1: hi(Z.at(-1)!) + QUAY };
+  /** Borda da região: calçadão, grade e água. */ readonly shore: Rect; readonly blocks: Block[] = []; readonly mood: Record<string, Mood> = {}; readonly areas: Record<string, string>; readonly gates: Gate[]; readonly docks: Dock[]; /** Primeira placa de rua desta malha no conjunto de placas. */ sign = 0; /** Avenidas sem vagas junto ao meio-fio. */ readonly noPark: number[] = []; private readonly cells = new Map<string, Block>();
+  constructor(readonly id: RegionId, readonly name: string, readonly X: Road[], readonly Z: Road[], o: { special?: Special[]; gates?: Gate[]; docks?: Dock[]; areas: Record<string, string>; district: (x: number, z: number) => string; mood: Record<string, Mood>; kind?: Kind; home?: { i: number; j: number } }) {
+    this.areas = o.areas; this.gates = o.gates ?? []; this.docks = o.docks ?? []; this.mood = o.mood; this.shore = { x0: lo(X[0]!) - QUAY, x1: hi(X.at(-1)!) + QUAY, z0: lo(Z[0]!) - QUAY, z1: hi(Z.at(-1)!) + QUAY };
     for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < X.length - 1; i++) {
       if (this.cells.has(`${i},${j}`)) continue; const s = o.special?.find((q) => q.i0 === i && q.j0 === j) ?? { i0: i, i1: i, j0: j, j1: j, kind: o.kind ?? ('predios' as Kind) };
       const b: Block = { id: `${i}-${j}`, ...s, x0: hi(X[s.i0]!), x1: lo(X[s.i1 + 1]!), z0: hi(Z[s.j0]!), z1: lo(Z[s.j1 + 1]!), lots: [], parts: [], district: '', home: i === o.home?.i && j === o.home.j, grid: this }; b.district = o.district((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2);
@@ -45,4 +48,4 @@ export class Grid {
   corner(x: number, z: number): string { return `${this.X[this.nearestX(x)]!.name} com ${this.Z[this.nearestZ(z)]!.name}`; }
 }
 /** Partes de [a, b] fora das aberturas do lado indicado. */
-export function between(a: number, b: number, gates: Gate[], side: Gate['side'], w = GATE_W): [number, number][] { const out: [number, number][] = []; let s = a; for (const g of gates.filter((q) => q.side === side && q.at + w / 2 > a && q.at - w / 2 < b).sort((p, q) => p.at - q.at)) { if (g.at - w / 2 > s) out.push([s, g.at - w / 2]); s = g.at + w / 2; } if (b > s) out.push([s, b]); return out; }
+export function between(a: number, b: number, gates: readonly { side: string; at: number }[], side: Gate['side'], w = GATE_W): [number, number][] { const out: [number, number][] = []; let s = a; for (const g of gates.filter((q) => q.side === side && q.at + w / 2 > a && q.at - w / 2 < b).sort((p, q) => p.at - q.at)) { if (g.at - w / 2 > s) out.push([s, g.at - w / 2]); s = g.at + w / 2; } if (b > s) out.push([s, b]); return out; }

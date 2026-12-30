@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, type Object3D, type SpotLight } from 'three';
 import type { Physics } from '../physics/physics';
+import { Boat } from './boat';
 import { CarView } from './carView';
 import { tune, type Outfit } from './tuning';
 import { modelY, PARKED_INPUT, Vehicle, type Blow, type VehicleSpec } from './vehicle';
@@ -9,6 +10,8 @@ export interface Spot { x: number; y: number; z: number; yaw: number }
 export const WORDS = {
   carro: { the: 'O carro', enter: 'Entrar no carro', leave: 'Sair do carro', flip: 'Desvirar o carro', trunk: 'Abrir porta-malas', empty: 'Porta-malas vazio', inside: 'no porta-malas' },
   picape: { the: 'A picape', enter: 'Entrar na picape', leave: 'Sair da picape', flip: 'Desvirar a picape', trunk: 'Abrir a caçamba', empty: 'Caçamba vazia', inside: 'na caçamba' },
+  van: { the: 'A van', enter: 'Entrar na van', leave: 'Sair da van', flip: 'Desvirar a van', trunk: 'Abrir as portas de trás', empty: 'Compartimento vazio', inside: 'no compartimento' },
+  lancha: { the: 'A lancha', enter: 'Subir na lancha', leave: 'Descer da lancha', flip: 'Desvirar a lancha', trunk: 'Abrir o cofre', empty: 'Cofre vazio', inside: 'no cofre' },
   caminhao: { the: 'O caminhão', enter: 'Entrar no caminhão', leave: 'Sair do caminhão', flip: 'Desvirar o caminhão', trunk: 'Abrir o baú', empty: 'Baú vazio', inside: 'no baú' },
   moto: { the: 'A moto', enter: 'Subir na moto', leave: 'Descer da moto', flip: 'Levantar a moto', trunk: 'Abrir o bauleto', empty: 'Bauleto vazio', inside: 'no bauleto' },
 } as const;
@@ -16,7 +19,8 @@ export const WORDS = {
 export class Ride {
   readonly car: Vehicle; readonly view: CarView; readonly pos = new Vector3(); readonly rot = new Quaternion(); readonly a = { p: new Vector3(), q: new Quaternion() }; readonly b = { p: new Vector3(), q: new Quaternion() }; readonly words: (typeof WORDS)[keyof typeof WORDS];
   /** Batida à espera de aparecer na lataria. */ private hurt: Blow | null = null; private rest = 0; /** Longe demais: o corpo dorme até alguém chegar. */ asleep = false;
-  constructor(readonly spec: VehicleSpec, physics: Physics, models: [Object3D, Object3D], beam: SpotLight, readonly home: Spot, readonly outfit: Outfit) { this.car = new Vehicle(spec, physics, [home.x, home.y, home.z], home.yaw); this.view = new CarView(models[0], models[1], spec, beam); this.words = WORDS[spec.kind]; this.wear(); }
+  constructor(readonly spec: VehicleSpec, physics: Physics, models: [Object3D, Object3D], beam: SpotLight, readonly home: Spot, readonly outfit: Outfit) { this.car = new (spec.hull ? Boat : Vehicle)(spec, physics, [home.x, home.y, home.z], home.yaw); this.view = new CarView(models[0], models[1], spec, beam); this.words = WORDS[spec.kind]; this.wear(); }
+  get afloat(): boolean { return !!this.spec.hull; }
   get id(): string { return this.spec.id; }
   /** Aplica pintura e melhorias. */
   wear(): void { this.view.dress(this.outfit.paint, this.outfit.finish); this.car.retune(tune(this.spec, this.outfit.levels)); }

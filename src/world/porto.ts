@@ -8,7 +8,7 @@ const bands = (c: [number, number, string][]) => c.map(([m, w, n]) => road(m - w
 const X = bands([[-1400, 16, 'Dike Rd'], [-1265, 14, 'Chassis Rd'], [-1130, 14, 'Terminal Rd'], [-985, 14, 'Stack Rd'], [-838, 16, 'Wharf Rd']]);
 const Z = bands([[160, 16, 'Gate St'], [322, 14, 'Tunnel Rd'], [480, 14, 'Reefer St'], [640, 14, 'Bulk St'], [780, 16, 'South Berth']]);
 /** Porto de Nova Jersey: pilhas de contêineres, galpões, guindastes sobre o cais e refletores na neblina. */
-export const porto = new Grid('porto', 'Porto de Nova Jersey', X, Z, { areas: { patio: 'Terminal Tarn', cais: 'Cais 9' }, district: (x) => (x > -985 ? 'cais' : 'patio'), kind: 'patio', mood: { patio: { trees: 0, parked: 0.05, lamps: 34, signals: 0 }, cais: { trees: 0, parked: 0.04, lamps: 34, signals: 0 } }, gates: [{ side: 'E', at: 322 }, { side: 'N', at: -1130 }] });
+export const porto = new Grid('porto', 'Porto de Nova Jersey', X, Z, { areas: { patio: 'Terminal Tarn', cais: 'Cais 9' }, district: (x) => (x > -985 ? 'cais' : 'patio'), kind: 'patio', mood: { patio: { trees: 0, parked: 0.05, lamps: 34, signals: 0 }, cais: { trees: 0, parked: 0.04, lamps: 34, signals: 0 } }, gates: [{ side: 'E', at: 322 }, { side: 'N', at: -1130 }], docks: [{ side: 'E', at: 450, name: 'Cais 9' }] });
 const BOX: RGB[] = [[0.27, 0.075, 0.03], [0.38, 0.14, 0.035], [0.07, 0.13, 0.17], [0.1, 0.17, 0.12], [0.3, 0.29, 0.26], [0.17, 0.055, 0.045], [0.34, 0.21, 0.05], [0.12, 0.13, 0.15], [0.2, 0.09, 0.05]];
 const CL = 12.2, CW = 2.44, CH = 2.6, NAMES = ['TARN LINE', 'ORRIN FREIGHT', 'COLD STORAGE'] as const;
 /** Pátio: fileiras de pilhas com corredores por onde passa o carro. */

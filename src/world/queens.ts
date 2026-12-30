@@ -10,7 +10,7 @@ const Z = bands([[-627.5, 16, 'North Basin'], [-524, 11, '12th Rd'], [-423, 11, 
 /** Avenida por onde passa a linha elevada. */
 export const RAIL = 2, DECK = 7.2;
 /** Queens: fileiras de casas geminadas, oficinas e a linha elevada riscando a avenida de sombra. */
-export const queens = new Grid('queens', 'Queens', X, Z, { areas: { doca: 'Oficinas da Doca', casas: 'Meridian Heights' }, district: (x) => (x < 855 ? 'doca' : 'casas'), kind: 'casas', mood: { doca: { trees: 0, parked: 0.34, lamps: 30, signals: 3 }, casas: { trees: 17, parked: 0.4, lamps: 27, signals: 3 } }, gates: [{ side: 'W', at: -221 }, { side: 'S', at: 858.5 }] });
+export const queens = new Grid('queens', 'Queens', X, Z, { areas: { doca: 'Oficinas da Doca', casas: 'Meridian Heights' }, district: (x) => (x < 855 ? 'doca' : 'casas'), kind: 'casas', mood: { doca: { trees: 0, parked: 0.34, lamps: 30, signals: 3 }, casas: { trees: 17, parked: 0.4, lamps: 27, signals: 3 } }, gates: [{ side: 'W', at: -221 }, { side: 'S', at: 858.5 }], docks: [{ side: 'W', at: -322, name: 'Doca de Queens' }] });
 queens.noPark.push(RAIL);
 const HOUSE: RGB[] = [[0.52, 0.45, 0.32], [0.42, 0.38, 0.3], [0.6, 0.55, 0.43], [0.34, 0.36, 0.33], [0.46, 0.34, 0.24], [0.56, 0.53, 0.46], [0.3, 0.33, 0.36]];
 const SHOPS = ['OSTROW AUTO BODY', 'TIRES & BRAKES', 'LEDGER GLASS', 'PELL BROS. METAL', '24 HR TOWING'] as const;
