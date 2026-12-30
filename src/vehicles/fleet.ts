@@ -81,7 +81,7 @@ export class Fleet {
   /** Depois do passo: quem levou pancada para de seguir a faixa e vira um carro solto até o motorista se recompor. */
   settle(t: Traffic, dt: number, movers: readonly Mover[]): void {
     for (const [c, r] of this.rigs) {
-      const b = r.body, v = b.linvel(), p = b.translation(); if (c.state === 'anda') { const dv = Math.hypot(v.x - r.vx, v.z - r.vz); if (r.since < 3 || dv < 0.9) continue; const s = this.sizes[c.kind]!.size, near = movers.find((m) => m.player && m.w > 0 && Math.hypot(m.x - c.x, m.z - c.z) < m.front + s.front + 1.2); this.crashes.push({ car: c, dv, by: near ? 'jogador' : 'outro' }); t.strike(c); b.setGravityScale(1, true); r.still = 0; }
+      const b = r.body, v = b.linvel(), p = b.translation(); if (c.state === 'anda') { const dv = Math.hypot(v.x - r.vx, v.z - r.vz); if (r.since < (c.guest ? 12 : 3) || dv < (c.guest ? 1.8 : 0.9)) continue; const s = this.sizes[c.kind]!.size, near = movers.find((m) => m.player && m.w > 0 && Math.hypot(m.x - c.x, m.z - c.z) < m.front + s.front + 1.2); this.crashes.push({ car: c, dv, by: near ? 'jogador' : 'outro' }); t.strike(c); b.setGravityScale(1, true); r.still = 0; }
       const q = b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z); c.x = p.x; c.z = p.z; c.vx = v.x; c.vz = v.z; c.yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); if (c.state !== 'batido') continue; r.still = Math.hypot(v.x, v.z) < 0.25 ? r.still + dt : 0; if (c.guest ? c.t > 0.9 : r.still > 2.2 + c.temper * 2.5 && c.t > 3) { if (up > 0.9 && (c.guest || (up > 0.97 && c.hits < 4)) && t.recover(c)) { b.setGravityScale(0, true); r.since = 0; } else { c.state = 'parado'; c.t = 0; } }
     }
   }

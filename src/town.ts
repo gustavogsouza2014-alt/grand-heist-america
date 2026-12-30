@@ -48,7 +48,7 @@ export class Town {
   step(dt: number, x: number, z: number, movers: Mover[]): void { this.time += dt; const s = this.sight(x, z, movers); this.traffic.step(dt, this.road(s)); if ((this.tick = (this.tick + 1) % 60) === 0) this.stalls(x, z); this.folk.step(dt, { ...s, movers: [...movers, ...this.cars.filter((c) => c.d < 90).map((c) => this.traffic.mover(c))] }); this.police(dt, s); this.fleet.push(this.cars, x, z); }
   private police(dt: number, s: Sight): void {
     const player = s.movers.find((m) => m.player) ?? null, me = { x: s.x, z: s.z, speed: player ? Math.hypot(player.vx, player.vz) : 0, looks: this.looks }, open = (e: { x: number; z: number }, a: number, b: number): boolean => sightline(manhattan, e, a, b); if (this.escort) { if (this.street.law.level || this.cops.units.length) this.street.clear(); this.folk.events.length = this.traffic.honks.length = this.fleet.crashes.length = 0; return; }
-    this.street.step(dt, { x: s.x, z: s.z, time: this.time, looks: this.looks, open, player, horn: this.horn }); this.street.law.step(dt, this.time, this.cops.eyes(), me, open); this.cops.step(dt, this.street.law, { x: s.x, z: s.z, time: this.time, me, seen: s.seen, open, movers: s.movers, foot: !player?.w, player }, this.folk, 3);
+    this.street.step(dt, { x: s.x, z: s.z, time: this.time, looks: this.looks, open, player, horn: this.horn }); this.street.law.step(dt, this.time, this.cops.eyes(), me, open); this.cops.step(dt, this.street.law, { x: s.x, z: s.z, time: this.time, me, seen: s.seen, open, movers: s.movers, foot: !player?.w, player }, this.folk, this.folk.want ? 3 : 0);
   }
   private tick = 0;
   /** Depois do passo da física. */
