@@ -5,8 +5,12 @@ import norte from '../../content/veiculos/calder-norte.json';
 import vanta from '../../content/veiculos/tamsin-vanta.json';
 import omner from '../../content/veiculos/brack-omner.json';
 import ferrel from '../../content/veiculos/tamsin-ferrel.json';
+import selm from '../../content/veiculos/orvane-selm.json';
+import kestra from '../../content/veiculos/orvane-kestra.json';
+import bastio from '../../content/veiculos/calder-bastio.json';
+import ridgel from '../../content/veiculos/brack-ridgel.json';
 
-const dt = 1 / 60, specs = { norte, vanta, omner, ferrel } as unknown as Record<string, VehicleSpec>;
+const dt = 1 / 60, specs = { norte, vanta, omner, ferrel, selm, kestra, bastio, ridgel } as unknown as Record<string, VehicleSpec>;
 async function rig(s: VehicleSpec, load = 0) {
   const p = await Physics.create(); p.box({ x: 0, y: -0.5, z: 0, hx: 9000, hy: 0.5, hz: 9000, friction: 1 }); const v = new Vehicle(s, p, [0, -modelY(s) + 0.05, 0], 0); v.setLoad(load);
   const run = (t1: number, i: Partial<DriveInput>, each?: () => boolean | void) => { let t = 0; for (; t < t1; t += dt) { v.step({ ...NO_INPUT, ...i }, dt); p.step(); v.after(); if (each?.()) break; } return t; }; run(2, {}); return { p, v, run };
@@ -23,11 +27,15 @@ async function measure(s: VehicleSpec, load = 0): Promise<Sheet> {
 }
 describe('cada veículo tem o seu jeito', () => {
   const R: Record<string, Sheet> = {};
-  beforeAll(async () => { await Promise.all([...Object.entries(specs).map(async ([k, s]) => { R[k] = await measure(s); }), measure(specs.omner!, 3000).then((r) => { R.cheio = r; })]); console.table(Object.fromEntries(Object.entries(R).map(([k, r]) => [k, Object.fromEntries(Object.entries(r).map(([a, b]) => [a, typeof b === 'number' ? Number(b.toFixed(2)) : b]))]))); });
-  it('todos param em pé e na altura certa', () => { for (const [k, r] of Object.entries(R)) { if (k !== 'cheio') expect(Math.abs(r.rest), k).toBeLessThan(0.03); expect(r.still, k).toBeLessThan(0.05); expect(r.upright, k).toBe(true); } });
+  beforeAll(async () => { await Promise.all([...Object.entries(specs).map(async ([k, s]) => { R[k] = await measure(s); }), measure(specs.omner!, 3000).then((r) => { R.cheio = r; }), measure(specs.ridgel!, 900).then((r) => { R.ridgelCheia = r; })]); console.table(Object.fromEntries(Object.entries(R).map(([k, r]) => [k, Object.fromEntries(Object.entries(r).map(([a, b]) => [a, typeof b === 'number' ? Number(b.toFixed(2)) : b]))]))); });
+  it('todos param em pé e na altura certa', () => { for (const [k, r] of Object.entries(R)) { if (!k.startsWith('chei') && !k.endsWith('Cheia')) expect(Math.abs(r.rest), k).toBeLessThan(0.03); expect(r.still, k).toBeLessThan(0.05); expect(r.upright, k).toBe(true); } });
   it('o esportivo anda mais e segura mais que o sedã', () => { expect(R.vanta!.to80).toBeLessThan(R.norte!.to80 * 0.65); expect(R.vanta!.g).toBeGreaterThan(R.norte!.g * 1.15); expect(R.vanta!.stop).toBeLessThan(R.norte!.stop * 0.85); expect(R.vanta!.top).toBeGreaterThan(R.norte!.top * 1.15); });
   it('o caminhão é lento, inclina e precisa de rua; carregado, mais ainda', () => { expect(R.omner!.to80).toBeGreaterThan(R.norte!.to80 * 2); expect(R.omner!.tilt).toBeGreaterThan(R.norte!.tilt); expect(R.omner!.stop).toBeGreaterThan(R.norte!.stop * 1.1); expect(R.cheio!.to80).toBeGreaterThan(R.omner!.to80 * 1.25); expect(R.cheio!.stop).toBeGreaterThan(R.omner!.stop * 1.05); expect(R.cheio!.rest).toBeLessThan(R.omner!.rest - 0.03); expect(R.omner!.top).toBeLessThan(135); });
   it('a moto acelera forte e deita na curva', async () => { expect(R.ferrel!.to80).toBeLessThan(R.norte!.to80 * 0.7); const { v, run } = await rig(specs.ferrel!); run(20, { throttle: 1 }, () => v.speed >= 12); run(2, { steer: 0.6, throttle: 0.3 }); expect(v.lean).toBeGreaterThan(0.2); expect(tilt(v)).toBeLessThan(10); });
-  it('o freio de mão solta a traseira de todos', () => { for (const k of ['norte', 'vanta', 'ferrel']) expect(R[k]!.hand, k).toBeGreaterThan(R[k]!.free * 1.1); });
+  it('sedã de luxo macio, esportivo compacto ágil, SUV pesado e picape que muda com a carga', () => {
+    expect(R.selm!.tilt).toBeGreaterThan(R.norte!.tilt * 1.5); expect(R.selm!.to80).toBeGreaterThan(R.norte!.to80); expect(R.kestra!.to80).toBeLessThan(R.norte!.to80 * 0.75); expect(R.kestra!.radius).toBeLessThan(R.vanta!.radius * 0.7); expect(R.kestra!.top).toBeLessThan(R.vanta!.top * 0.92); expect(R.bastio!.to80).toBeGreaterThan(R.norte!.to80 * 1.2); expect(R.bastio!.stop).toBeGreaterThan(R.norte!.stop * 1.1); expect(R.bastio!.tilt).toBeGreaterThan(R.norte!.tilt * 1.8);
+    expect(R.ridgel!.hand).toBeGreaterThan(R.bastio!.hand * 1.1); expect(R.ridgelCheia!.to80).toBeGreaterThan(R.ridgel!.to80 * 1.25); expect(R.ridgelCheia!.stop).toBeGreaterThan(R.ridgel!.stop * 1.15); expect(R.ridgelCheia!.rest).toBeLessThan(R.ridgel!.rest - 0.02);
+  });
+  it('o freio de mão solta a traseira de todos', () => { for (const k of ['norte', 'vanta', 'ferrel', 'selm', 'kestra', 'bastio', 'ridgel']) expect(R[k]!.hand, k).toBeGreaterThan(R[k]!.free * 1.1); });
   it('uma batida diz onde pegou', async () => { for (const [k, s] of Object.entries(specs)) { const { v, run, p } = await rig(s); p.box({ x: 0, y: 2, z: 60, hx: 20, hy: 3, hz: 1 }); run(30, { throttle: 1 }, () => !!v.blow); expect(v.blow, k).not.toBeNull(); expect(v.blow!.dir[2], k).toBeLessThan(-0.7); expect(v.blow!.points[0]![2], k).toBeGreaterThan(s.size.front * 0.75); expect(v.blow!.dv, k).toBeGreaterThan(3); } });
 });

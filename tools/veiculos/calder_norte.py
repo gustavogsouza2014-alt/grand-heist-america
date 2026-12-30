@@ -1,4 +1,4 @@
-"""Sedã Calder Norte, desenho original gerado por código. Uso: python calder_norte.py SAIDA.glb"""
+"""Sedã Calder Norte, desenho original gerado por código. Uso: python calder_norte.py SAIDA.glb [patrulha]"""
 from comum import *
 
 # ---------- linhas do carro ----------
@@ -142,6 +142,7 @@ for k in range(5):  # cinco raios duplos
         o = obj('raio', v, [[i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j] for i in range(2) for j in range(4)] + [[3, 2, 1, 0], [8, 9, 10, 11]], 'aro'); q = o.modifiers.new('v', 'BEVEL'); q.width = .004; q.segments = 1; apply(o, q); wheel.append(o)
 for k in range(5): a = (k + .5) * 2 * math.pi / 5; wheel.append(box((.062, .045 * math.cos(a), .045 * math.sin(a)), (.012, .012, .012), 'cromo', .003))
 
+if 'patrulha' in sys.argv[2:]: import calder_patrulha; calder_patrulha.equipar(body, DOOR[0], shell, D, DP, door_f, door_r)
 car = join([body, shell, *trims, *parts, *D], 'carroceria'); gl = join([glass], 'vidros', 60); vo = join(st, 'volante'); vo.location = B((.37, .955, .415)); vo.rotation_euler = (math.radians(24), 0, 0)
 ro = join(wheel, 'roda', 40); po = join([*DOOR, *DP], 'porta'); C.scene.cursor.location = B((.90, .60, .80)); bpy.ops.object.select_all(action='DESELECT'); po.select_set(True); C.view_layer.objects.active = po; bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
 ma = join([lid], 'mala'); ca = join(load, 'carga')

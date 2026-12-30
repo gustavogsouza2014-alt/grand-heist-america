@@ -35,6 +35,7 @@ await Promise.all([
   make(M, 'marcus', { ratio: (m) => ({ pele: 0.5, botas: 0.7 }[m] ?? 1), error: 0.004 }),
   make(M, 'marcus_medio', { ratio: (m) => ({ pele: 0.17, botas: 0.3, roupa: 0.55 }[m] ?? 1), error: 0.02, tex: 512 }),
   ...car('calder', {}, 0.6, 0.3, 0.19), ...car('vanta'), ...car('omner', { preto: 0.8, cromo: 0.6, aro: 0.8, branco: 0.9, pintura: 0.9 }, 0.9, 0.25, 0.3), ...car('ferrel', { preto: 0.7, cromo: 0.8, aro: 0.8, couro: 0.7 }, 0.85, 0.5, 0.35),
+  ...car('selm'), ...car('kestra'), ...car('bastio'), ...car('ridgel'),
   make(C, 'calder_longe', { ratio: (m, n) => (n === 'roda' ? 0.025 : 0.035), error: 0.12 }),
   make(ph('fire_hydrant'), 'hidrante', { keep: (n) => /aged/.test(n) && !/chain/.test(n), ratio: () => 0.03, tex: 512, error: 0.05, merge: true }),
   make(ph('metal_trash_can'), 'lixeira', { keep: (n) => /rust/.test(n), ratio: () => 0.08, tex: 512, error: 0.05, merge: true }),

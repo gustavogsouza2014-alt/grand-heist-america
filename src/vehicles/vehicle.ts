@@ -9,7 +9,7 @@ export interface Lid { part: 'porta' | 'mala' | 'mala2'; at: V3; axis: 'x' | 'y'
 export interface Voice { fire: number; mix: [number, number][]; bright: number; level: number; lope: number; air: number; rattle: number; whine: number; horn: number[] }
 /** Tudo que muda de um veículo para outro fica em content/veiculos. Medidas em metros, quilos e newtons. */
 export interface VehicleSpec {
-  kind: 'carro' | 'caminhao' | 'moto'; class: string; model: string; paint: string; finishing: string; /** Carga que Marcus põe de uma vez. */ cargo: number; /** Peso na ficha, quando o da física inclui o piloto. */ curb?: number;
+  kind: 'carro' | 'picape' | 'caminhao' | 'moto'; class: string; model: string; paint: string; finishing: string; /** Carga que Marcus põe de uma vez. */ cargo: number; /** Peso na ficha, quando o da física inclui o piloto. */ curb?: number;
   size: { w: number; front: number; rear: number; h: number }; mount: number; hulls: { half: V3; at: [number, number]; round: number }[];
   seat: { at: V3; tilt: number }; rim: { at: V3; axis: number; radius: number; turn: number }; entry: { side: number; z: number; aside: [number, number] }; lids: Lid[]; /** Moto: manopla e pedaleira do lado esquerdo; o outro é espelhado. */ handle?: V3; peg?: V3;
   camera: { height: number; distance: number }; beam: V3; shade: [number, number]; silhouette: { w: number; p: [number, number][] }[]; /** Quanto a lataria cede numa batida. */ crush: number; voice: Voice;

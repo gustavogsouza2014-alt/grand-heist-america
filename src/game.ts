@@ -110,8 +110,8 @@ export class Game {
   private findAction(): void {
     this.action = null; const r = this.ride, W = r.words, S = r.spec.size; if (this.mode === 'dirigindo') { if (Math.abs(this.car.speed) < 2.2) this.action = this.shop.offers(r) ? { label: 'Entrar na oficina', run: () => this.shop.enter() } : { label: W.leave, run: () => this.leave() }; return; } if (this.mode !== 'pe') return;
     const p = r.see(this.walker.pos), side = Math.abs(p.x) - S.w, end = p.z > 0 ? p.z - S.front : -p.z - S.rear; if (!this.car.upright()) { if (r.gap(this.walker.pos) < 1.9) this.action = { label: W.flip, run: () => this.flip() }; return; }
-    const lid = r.spec.lids.some((l) => l.part === 'mala'), open = r.view.trunkOpen > 0, kg = r.spec.cargo; if (lid && p.z < 0.15 - S.rear && end < (r.spec.kind === 'caminhao' ? 2.6 : 1.2) && Math.abs(p.x) < S.w + 0.2) {
-      if (!open) { this.action = { label: W.trunk, run: () => { this.view.play('interagir', 1.7); this.walker.yaw = this.car.yaw; if (r.spec.kind === 'caminhao') this.stepBack = Math.max(0, 1.9 - end); this.later(0.3, () => { r.view.trunkOpen = 1; this.audio.lid(true, r.spec.kind); }); } }; return; }
+    const lid = r.spec.lids.some((l) => l.part === 'mala'), open = r.view.trunkOpen > 0, kg = r.spec.cargo; if (lid && p.z < 0.15 - S.rear && end < ({ caminhao: 2.6, picape: 1.6, moto: 1.2, carro: 1.2 }[r.spec.kind]) && Math.abs(p.x) < S.w + 0.2) {
+      if (!open) { this.action = { label: W.trunk, run: () => { this.view.play('interagir', 1.7); this.walker.yaw = this.car.yaw; const back = { caminhao: 1.9, picape: 0.95, moto: 0, carro: 0 }[r.spec.kind]; if (back) this.stepBack = Math.max(0, back - end); this.later(0.3, () => { r.view.trunkOpen = 1; this.audio.lid(true, r.spec.kind); }); } }; return; }
       const full = this.car.load > 0; this.action = { label: full ? 'Descarregar' : `Carregar ${kg.toLocaleString('pt-BR')} kg`, run: () => { this.view.play('interagir', 1.5); this.walker.yaw = this.car.yaw; this.later(0.42, () => { r.car.setLoad(full ? 0 : kg); this.audio.cargo(); this.hud.tell(full ? `${W.empty}. ${W.the} voltou ao peso normal.` : `${kg.toLocaleString('pt-BR')} kg ${W.inside}. Sinta a diferença ao frear e fazer curva.`, 5); }); } }; return; }
     if (side < 1.5 && end < 0.7) this.action = { label: W.enter, run: () => this.enter() };
   }
@@ -146,7 +146,7 @@ export class Game {
   }
   /** Rede de segurança: quem cair na água ou para fora do mapa volta para a rua mais próxima. */
   private rescue(): void {
-    const lost = (p: { x: number; y: number; z: number }): boolean => p.y < WATER_Y - 0.9 && (p.y < -30 || !inTrench(p.x, p.z)); for (const r of this.rides) { if (r.asleep) continue; const p = r.car.body.translation(); if (!lost(p)) continue; const s = toStreet(p.x, p.z); r.put({ x: s.p[0], y: s.y + 0.25, z: s.p[1], yaw: s.yaw }); if (this.mode === 'dirigindo' && r === this.ride) this.hud.tell(`${r.words.the} ${r.spec.kind === 'moto' ? 'foi tirada' : 'foi tirado'} da água.`); }
+    const lost = (p: { x: number; y: number; z: number }): boolean => p.y < WATER_Y - 0.9 && (p.y < -30 || !inTrench(p.x, p.z)); for (const r of this.rides) { if (r.asleep) continue; const p = r.car.body.translation(); if (!lost(p)) continue; const s = toStreet(p.x, p.z); r.put({ x: s.p[0], y: s.y + 0.25, z: s.p[1], yaw: s.yaw }); if (this.mode === 'dirigindo' && r === this.ride) this.hud.tell(`${r.words.the} ${r.words.the.startsWith('A ') ? 'foi tirada' : 'foi tirado'} da água.`); }
     const w = this.walker; if (lost(w.pos)) { const s = toStreet(w.pos.x, w.pos.z); w.teleport(new Vector3(s.p[0], s.y + 0.2, s.p[1]), w.yaw); }
   }
   /** Usado pelos testes automáticos: o carro segue a volta padrão. */
@@ -158,7 +158,7 @@ export class Game {
   private poseSeated(e: number, turn: number): void { const r = this.view.root, S = this.ride.spec.seat, f0 = this.carView.frame(this.carPos, this.carRot), tilt = new Quaternion().setFromEuler(new Euler(S.tilt, 0, 0)), p = new Vector3(...S.at).sub(this.seatHip.clone().applyQuaternion(tilt)).applyQuaternion(f0.q).add(f0.at), q = f0.q.multiply(tilt); if (e >= 1 && turn >= 1) { r.position.copy(p); r.quaternion.copy(q); return; } const f = new Quaternion().setFromEuler(new Euler(0, this.from.yaw, 0)); r.position.lerpVectors(this.from.pos, p, e); r.quaternion.slerpQuaternions(f, q, turn); }
   /** Mãos no volante ou no guidão, pés nas pedaleiras. */
   private holdOn(inCar: boolean): void {
-    const h = this.view.hold, s = this.ride.spec, bike = s.kind === 'moto'; this.view.stance = s.id === 'calder-norte' ? 'sedã' : s.kind === 'moto' ? 'moto' : s.kind === 'caminhao' ? 'alto' : 'baixo'; h.on = damp(h.on, inCar && s.id !== 'calder-norte' && (this.mode === 'dirigindo' || (this.mode === 'entrando' && this.t > 0.75)) ? 1 : 0, 9, 1 / 60); if (h.on < 0.01) return;
+    const h = this.view.hold, s = this.ride.spec, bike = s.kind === 'moto'; this.view.stance = s.id === 'calder-norte' ? 'sedã' : s.kind === 'moto' ? 'moto' : s.seat.at[1] > 0.7 ? 'alto' : 'baixo'; h.on = damp(h.on, inCar && s.id !== 'calder-norte' && (this.mode === 'dirigindo' || (this.mode === 'entrando' && this.t > 0.75)) ? 1 : 0, 9, 1 / 60); if (h.on < 0.01) return;
     const f = this.carView.frame(this.carPos, this.carRot), out = (v: Vector3): Vector3 => v.applyQuaternion(f.q).add(f.at); h.L.copy(out(this.carView.grip(1, this.car.steer))); h.R.copy(out(this.carView.grip(-1, this.car.steer))); h.feet = bike; if (bike && s.peg) { const [x, y, z] = s.peg; h.FL.copy(out(new Vector3(x, y, z))); h.FR.copy(out(new Vector3(-x, y, z))); } h.q.copy(f.q);
   }
   /** Marcus dá um passo para trás para as portas do baú passarem. */

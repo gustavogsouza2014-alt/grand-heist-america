@@ -8,6 +8,7 @@ export interface Spot { x: number; y: number; z: number; yaw: number }
 /** Como o jogo chama cada tipo de veículo. */
 export const WORDS = {
   carro: { the: 'O carro', enter: 'Entrar no carro', leave: 'Sair do carro', flip: 'Desvirar o carro', trunk: 'Abrir porta-malas', empty: 'Porta-malas vazio', inside: 'no porta-malas' },
+  picape: { the: 'A picape', enter: 'Entrar na picape', leave: 'Sair da picape', flip: 'Desvirar a picape', trunk: 'Abrir a caçamba', empty: 'Caçamba vazia', inside: 'na caçamba' },
   caminhao: { the: 'O caminhão', enter: 'Entrar no caminhão', leave: 'Sair do caminhão', flip: 'Desvirar o caminhão', trunk: 'Abrir o baú', empty: 'Baú vazio', inside: 'no baú' },
   moto: { the: 'A moto', enter: 'Subir na moto', leave: 'Descer da moto', flip: 'Levantar a moto', trunk: 'Abrir o bauleto', empty: 'Bauleto vazio', inside: 'no bauleto' },
 } as const;

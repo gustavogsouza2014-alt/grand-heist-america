@@ -21,7 +21,7 @@ def mat(n, col, rough=.5, metal=0., alpha=1., emit=None, coat=0):
     m.use_fake_user = True; MAT[n] = m; return m
 mat('pintura', (.035, .075, .085), .32, .55, coat=1); mat('vidro', (.012, .016, .017), .04, 0, .45); mat('preto', (.012, .012, .013), .55); mat('borracha', (.018, .018, .019), .92)
 mat('cromo', (.55, .56, .56), .22, 1); mat('aro', (.36, .37, .38), .3, 1); mat('farol_vidro', (.05, .055, .06), .08, .3); mat('farol', (.9, .9, .85), .2, 0, emit=(1, .93, .8)); mat('lanterna', (.22, .008, .006), .14, 0, emit=(.5, .01, .005))
-mat('re', (.6, .6, .58), .25); mat('interior', (.045, .04, .036), .85); mat('couro', (.10, .078, .06), .7); mat('placa', (.80, .77, .68), .5); mat('disco', (.25, .25, .26), .4, .9); mat('caixa', (.30, .21, .12), .85); mat('lona', (.07, .085, .06), .9); mat('branco', (.62, .61, .57), .45); mat('seta', (.5, .16, .02), .25)
+mat('re', (.6, .6, .58), .25); mat('interior', (.045, .04, .036), .85); mat('couro', (.10, .078, .06), .7); mat('placa', (.80, .77, .68), .5); mat('disco', (.25, .25, .26), .4, .9); mat('caixa', (.30, .21, .12), .85); mat('lona', (.07, .085, .06), .9); mat('branco', (.62, .61, .57), .45); mat('seta', (.5, .16, .02), .25); mat('giroflex', (.10, .02, .08), .12); mat('dourado', (.62, .42, .12), .3, .9); mat('convés', (.36, .33, .27), .8)
 
 def obj(n, verts, faces, m):
     me = bpy.data.meshes.new(n); me.from_pydata([B(v) for v in verts], [], faces); me.materials.append(MAT[m]); o = bpy.data.objects.new(n, me); C.collection.objects.link(o)
@@ -62,7 +62,7 @@ def box(c, s, m, bev=0, seg=2):
     return o
 
 def lathe(prof, m, n=48): return obj('roda', [(x, r * math.cos(t), r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False) for x, r in prof], [[i * len(prof) + j, i * len(prof) + j + 1, (i + 1) % n * len(prof) + j + 1, (i + 1) % n * len(prof) + j] for i in range(n) for j in range(len(prof) - 1)], m)
-def torus(R, r, m, nu=36, nv=10): return obj('volante', [((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)) for a in np.linspace(0, 2 * math.pi, nu, endpoint=False) for b in np.linspace(0, 2 * math.pi, nv, endpoint=False)], [[i * nv + j, i * nv + (j + 1) % nv, (i + 1) % nu * nv + (j + 1) % nv, (i + 1) % nu * nv + j] for i in range(nu) for j in range(nv)], m)
+def torus(R, r, m, nu=36, nv=10): return obj('anel', [((R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a), r * math.sin(b)) for a in np.linspace(0, 2 * math.pi, nu, endpoint=False) for b in np.linspace(0, 2 * math.pi, nv, endpoint=False)], [[i * nv + j, i * nv + (j + 1) % nv, (i + 1) % nu * nv + (j + 1) % nv, (i + 1) % nu * nv + j] for i in range(nu) for j in range(nv)], m)
 def turn(o, ang, axis, about=(0, 0, 0)):
     """Gira uma peça (graus) em torno de um ponto, nos eixos do jogo."""
     b = B(about); v = B({'x': (1, 0, 0), 'y': (0, 1, 0), 'z': (0, 0, 1)}[axis]); import mathutils

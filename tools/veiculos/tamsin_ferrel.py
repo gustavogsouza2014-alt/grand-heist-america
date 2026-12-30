@@ -3,13 +3,6 @@ Estradeira de dois cilindros em V, tanque comprido, rodas de liga e uma caixa de
 from carro import *
 
 W, AF, AR = .315, .74, -.72; D, G = [], []
-def blob(rings, m, n=18, name='corpo'):
-    """Forma arredondada por anéis: (z, y do centro, meia largura, meia altura, expoente)."""
-    zz = [r[0] for r in rings]; u = np.linspace(0, 1, (len(rings) - 1) * 4 + 1) * (len(rings) - 1); A = np.array(rings, float); f = [P(range(len(rings)), A[:, i]) for i in range(5)]; V = []
-    for t in u:
-        z, y, a, b, e = (float(g(t)) for g in f)
-        for w in np.linspace(0, 2 * math.pi, n, endpoint=False): c, s = math.cos(w), math.sin(w); V.append((a * abs(c) ** (2 / e) * np.sign(c), y + b * abs(s) ** (2 / e) * np.sign(s), z))
-    F = [[i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j] for i in range(len(u) - 1) for j in range(n)]; return obj(name, V, F + [list(range(n))[::-1], [(len(u) - 1) * n + j for j in range(n)]], m)
 # tanque, banco e rabeta
 tank = blob([(.40, .80, .03, .04, 2), (.36, .80, .105, .085, 2.3), (.22, .825, .155, .120, 2.5), (.02, .815, .150, .115, 2.5), (-.12, .775, .105, .070, 2.3), (-.17, .765, .05, .03, 2)], 'pintura', 22)
 D += [tank, prism([(.045 * math.cos(q), .17 + .045 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 20, endpoint=False)], 'y', .935, .955, 'cromo')]

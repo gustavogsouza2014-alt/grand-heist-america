@@ -8,7 +8,9 @@ export class Physics {
   readonly world: RAPIER.World;
   readonly events: RAPIER.EventQueue;
   private constructor() { this.world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }); this.world.timestep = 1 / 60; this.events = new RAPIER.EventQueue(true); }
-  static async create(): Promise<Physics> { await RAPIER.init(); return new Physics(); }
+  private static ready: Promise<void> | null = null;
+  /** A biblioteca só pode ser iniciada uma vez: duas ao mesmo tempo trocam a memória de quem já existe. */
+  static async create(): Promise<Physics> { await (Physics.ready ??= RAPIER.init()); return new Physics(); }
   box(b: BoxCollider): RAPIER.Collider {
     const y = (b.yaw ?? 0) / 2, p = (b.pitch ?? 0) / 2;
     return this.world.createCollider(RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setRotation({ x: Math.cos(y) * Math.sin(p), y: Math.sin(y) * Math.cos(p), z: -Math.sin(y) * Math.sin(p), w: Math.cos(y) * Math.cos(p) }).setFriction(b.friction ?? 0.6).setCollisionGroups(GROUP.world));
