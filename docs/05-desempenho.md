@@ -315,6 +315,23 @@ Volta completa de carro no quarteirão, máximo por quadro. O limite do nível n
 
 A travada da etapa 3 não voltou neste teste. Um teste só não prova que ela acabou. Repetir nos dois aparelhos quando os outros 8 veículos entrarem.
 
+### Etapa 4, doze veículos (medido na máquina de testes, 30/12/2026)
+
+Volta completa de carro no quarteirão, máximo por quadro. O limite do nível não mudou.
+
+| Nível | Desenhos | Limite | Triângulos | Limite |
+|---|---|---|---|---|
+| Essencial | 121 | 150 | 203.386 | 250 mil |
+| Equilibrado | 176 | 350 | 440.123 | 700 mil |
+| Cinema | 191 | 800 | 520.746 | 2 milhões |
+
+- **O Essencial chegou a estourar o limite** quando os 12 entraram. Cada veículo ganhou uma terceira versão, para longe (0,9 a 2,9 mil triângulos), usada a partir de 17 m nesse nível. Um veículo amassado continua com a versão média, para o amassado não sumir.
+- **Mapa inteiro, pior ponto no Essencial:** 119 desenhos e 190 mil triângulos.
+- **Código do jogo, dirigindo:** 0,94 ms por quadro (0,93 com quatro veículos).
+- **Modelos dos veículos:** 4,1 MB, de 10 MB permitidos.
+- **Testes:** 87 de unidade e 97 de jogo. Na última bateria completa, 94 de 96 passaram. As duas falhas foram corrigidas e repetidas com sucesso: o Selm amassava 1 cm além do limite, e um teste jogava o carro em cima do navio, que agora é sólido. Um teste novo, o da queda do cais, também passou. A bateria inteira não foi repetida depois disso.
+- **Falta medir** com os 12 veículos no iPhone e no computador do diretor.
+
 ### Primeiro teste em aparelho real
 
 Feito pelo diretor em 29/12/2026, com o "Teste de desempenho" do menu Opções: **30 segundos** de carro no quarteirão.
