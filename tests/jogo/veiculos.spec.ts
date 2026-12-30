@@ -49,7 +49,7 @@ for (const [i, open0, load] of [[0, 'Abrir porta-malas', 'Carregar 500 kg'], [1,
     await near(p, i, 'traseira'); await expect(act).toContainText(open0); await p.keyboard.press('KeyE'); await expect(act).toContainText(load); await p.keyboard.press('KeyE'); await expect(act).toContainText('Descarregar'); expect(await p.evaluate((k) => { const r = jogo.rides[k]!; return [r.car.load === r.spec.cargo, r.view.trunkAngle > 0.5]; }, i)).toEqual([true, true]); await p.waitForTimeout(700); await p.keyboard.press('KeyE'); await expect(act).toContainText('Carregar');
     await near(p, i, 'porta'); await p.waitForFunction((k) => jogo.rides[k]!.view.trunkAngle < 0.05, i, { timeout: 8000 });
     expect(e).toEqual([]);
-});
+}); }
 test('oficina: chega dirigindo, muda e conserta; fica guardado', async ({ page: p }) => {
   const e = await open(p); await p.click('text=Jogar'); await mode(p, 'pe');
   await p.evaluate(() => { const g = jogo, s = g.shop.spot; g.world.car = { x: s.x, z: s.z }; g.world.settle(g.walker.pos.clone().set(s.x, 0, s.z), true); g.rides[1]!.put({ ...s, z: s.z + 30 }); g.walker.teleport(g.rides[1]!.pos.clone().setX(s.x + 3).setY(0.1), 0); }); await p.waitForTimeout(400); await p.evaluate(() => { jogo.seatNow(); }); expect(await p.evaluate(() => jogo.ride.spec.name)).toBe('Tamsin Vanta 8');
