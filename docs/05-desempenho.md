@@ -298,7 +298,22 @@ Volta completa de carro no quarteirão, máximo por quadro. O limite do nível n
 - **Batida:** 3 a 8,5 ms no quadro em que amassa; a primeira da partida, 24,6 ms.
 - **Modelos dos veículos:** 1,2 MB, de 10 MB permitidos.
 - **Testes:** 77 de unidade e 59 de jogo. Com três rodando juntos, o passeio de carregamento passou do limite uma vez (13,9 ms de 12); sozinho, deu 3,4 ms.
-- **Falta medir** no iPhone e no computador do diretor.
+- **Falta medir** no computador do diretor.
+
+**No iPhone do diretor** (30/12/2026, "Teste de desempenho", Manhattan, iOS 18.7, WebGL 2, Cinema por escolha automática, resolução interna 1,25):
+
+| Medida | Etapa 3 | Etapa 4, quatro veículos | Meta | |
+|---|---|---|---|---|
+| Quadros por segundo (média) | 56,9 | **59,7** | 30 | cumpre |
+| 95% dos quadros abaixo de | 22,0 ms | **19,0 ms** | 36 ms | cumpre |
+| Travadas acima de 100 ms | 1 | **0** | 0 dirigindo | cumpre |
+| Processador por quadro (95%) | 4,0 ms | **4,0 ms** (física 1,0, mundo 1,0, desenho 2,0) | 18 ms | cumpre |
+| Placa de vídeo | não informado | não informado | 24 ms | – |
+| Chamadas de desenho (máximo) | 204 | **201** | 800 | cumpre |
+| Triângulos (máximo) | 443.813 | **438.543** | 2 milhões | cumpre |
+| Maior fatia de carregamento | 6,0 ms | **1,0 ms** | 2,5 ms | cumpre |
+
+A travada da etapa 3 não voltou neste teste. Um teste só não prova que ela acabou. Repetir nos dois aparelhos quando os outros 8 veículos entrarem.
 
 ### Primeiro teste em aparelho real
 
