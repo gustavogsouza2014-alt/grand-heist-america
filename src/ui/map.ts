@@ -25,6 +25,9 @@ export function drawCity(c: Ctx, cx: number, cz: number, r: number, lots: boolea
 export function drawRoute(c: Ctx, l: Point[], w: number): void { if (l.length < 2) return; c.strokeStyle = INK.route; c.lineWidth = w; c.lineJoin = c.lineCap = 'round'; c.beginPath(); l.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); }
 const at = (c: Ctx, m: Marker, k: number, f: () => void): void => { c.save(); c.translate(m.x, m.z); c.rotate(-m.yaw); c.scale(k, k); f(); c.restore(); };
 export function drawPlayer(c: Ctx, m: Marker, k: number): void { at(c, m, k, () => { c.fillStyle = INK.bone; c.beginPath(); c.moveTo(0, 4.6); c.lineTo(3, -3.2); c.lineTo(0, -1.6); c.lineTo(-3, -3.2); c.fill(); }); }
+/** Área em que a polícia procura e as viaturas à vista. */
+export interface Hunt { x: number; z: number; r: number; seen: boolean; units: Marker[] }
+export function drawHunt(c: Ctx, h: Hunt, k: number): void { c.save(); c.globalAlpha = 0.3; c.fillStyle = h.seen ? INK.rust : INK.petrol; c.beginPath(); c.arc(h.x, h.z, h.r, 0, 7); c.fill(); c.globalAlpha = 0.9; c.strokeStyle = c.fillStyle; c.lineWidth = 0.7 * k; c.stroke(); c.restore(); for (const u of h.units) at(c, u, k, () => { c.fillStyle = '#6fb0e8'; c.fillRect(-1.7, -3.2, 3.4, 6.4); c.fillStyle = INK.bone; c.fillRect(-1.7, -0.6, 3.4, 1.2); }); }
 export function drawCar(c: Ctx, m: Marker, k: number): void { at(c, m, k, () => { c.fillStyle = INK.route; c.fillRect(-1.5, -3, 3, 6); }); }
 export function drawGoal(c: Ctx, x: number, z: number, k: number, turn: number): void { c.save(); c.translate(x, z); c.rotate(turn); c.scale(k, k); c.fillStyle = INK.route; c.strokeStyle = '#1b1e21'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(-3.4, -5); c.lineTo(-3.4, -10.5); c.lineTo(3.4, -10.5); c.lineTo(3.4, -5); c.closePath(); c.fill(); c.stroke(); c.restore(); }
 

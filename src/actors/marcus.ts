@@ -47,6 +47,8 @@ export class Walker {
   setSolid(v: boolean): void { this.collider.setEnabled(v); this.enabled = v; }
 }
 
+/** Tons de roupa que a oficina vende. A polícia descreve pelo nome. */
+export const COATS: [string, string][] = [['de sempre', '#ffffff'], ['preta', '#4a4a4e'], ['vinho', '#a85560'], ['azul', '#6d8fc0'], ['verde', '#7fa07c'], ['ocre', '#d9a860']];
 type Clip = 'parado' | 'andar' | 'trotar' | 'agachado' | 'agachado_andar' | 'dirigir' | 'interagir' | 'sentar';
 export class MarcusView {
   readonly root = new Group(); readonly mats: MeshStandardMaterial[] = []; private readonly mixer: AnimationMixer; private readonly act = new Map<Clip, AnimationAction>(); private phase = 0; private readonly bones = new Map<string, Bone>(); private readonly q = new Quaternion(); private readonly e = new Vector3();
@@ -62,6 +64,8 @@ export class MarcusView {
   private get(c: Clip): AnimationAction { return this.act.get(c)!; }
   play(c: 'interagir', speed = 1): void { const a = this.get(c); a.reset(); a.setLoop(LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = speed; a.play(); this.oneShot = a; }
   setReflection(t: Texture | null): void { for (const m of this.mats) if (m.envMap !== t) { m.envMap = t; m.envMapIntensity = m.name === 'pele' ? 2 : 1.35; } }
+  /** Tinge a roupa. */
+  dress(i: number): void { for (const m of this.mats) if (m.name === 'roupa') m.color.set((COATS[i] ?? COATS[0]!)[1]); }
   bone(n: string): Bone | undefined { return this.bones.get(n); }
 
   update(dt: number, w: { speed: number; turn: number; crouch: boolean }, gaze: { yaw: number; pitch: number } | null): void {

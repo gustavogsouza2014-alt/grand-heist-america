@@ -1,19 +1,11 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { Folk, type Mover, type Scene } from '../../src/ai/folk';
+import type { Mover } from '../../src/ai/folk';
 import { CYCLE, GREEN, HALF, light, mayWalk, walkSign, YELLOW } from '../../src/ai/signals';
 import { cornerAt, legs } from '../../src/ai/sidewalk';
-import { Random } from '../../src/core/random';
-import { Bank, type Person } from '../../src/crowd/bank';
 import { Pose } from '../../src/crowd/pose';
 import { manhattan } from '../../src/world/city';
 import { inside, WALK } from '../../src/world/grid';
-
-/** Lê só a ficha do arquivo de gente; os giros ficam em repouso. */
-function sheet(): { bank: Bank; people: Person[] } { const b = readFileSync('public/modelos/gente.glb'), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()), s = j.scenes[0].extras, rows = s.movimentos.linhas as number; return { bank: new Bank(s, new Float32Array(rows * s.ossos.length * 3), new Float32Array(rows * 3)), people: s.pessoas }; }
-export const { bank, people } = sheet();
-export const make = (want = 60, seed = 5): Folk => { const f = new Folk(manhattan, bank, people, 100, new Random(seed)); f.want = want; return f; };
-export const scene = (x: number, z: number, time = 0, movers: Mover[] = []): Scene => ({ x, z, time, seen: () => false, open: () => true, movers, reach: 66 });
+import { bank, make, people, scene } from './apoio';
 
 describe('sinais', () => {
   it('avenida e rua nunca abrem juntas, e há tempo com tudo fechado', () => { let clear = 0; for (let t = 0; t < CYCLE; t += 0.1) { const z = light('z', t), x = light('x', t); expect(z === 'vermelho' || x === 'vermelho').toBe(true); if (z === 'vermelho' && x === 'vermelho') clear += 0.1; } expect(clear).toBeGreaterThan(5); });

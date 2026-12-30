@@ -1,0 +1,61 @@
+{
+  "esbarrao": [
+    "Ô, a calçada é larga, chefe!", "Calma! Eu também estou atrasado, e nem por isso atropelo gente a pé.", "Quer meu lugar? Leva. O aluguel vem junto.", "Isso foi um abraço ou um assalto?", "Pede licença! São três sílabas.", "Meu café custou sete dólares, sabia?", "Tá andando olhando pro céu, é?", "Passa por cima, passa. Todo mundo passa.",
+    { "t": "Olha por onde anda, porra!", "p": 1 }, { "t": "Que merda, hein? Nem pra pedir desculpa.", "p": 1 }, { "t": "Vai devagar, caralho, isso aqui não é metrô!", "p": 1 }, { "t": "Puta que pariu, a cidade inteira e você em mim?", "p": 1 }
+  ],
+  "empurrao": [
+    "Você me empurrou? No meio da rua? Na frente de todo mundo?", "Ei! Encosta de novo e a gente conversa diferente!", "Alguém filmou isso? Diz que alguém filmou!", "Eu pago imposto nesta calçada!", "O que é isso? Tenho reunião às nove!", "Minha fisioterapeuta vai adorar te conhecer.",
+    { "t": "Que porra foi essa?!", "p": 1 }, { "t": "Vai empurrar parede, seu babaca!", "p": 1 }, { "t": "Desgraçado! Volta aqui e pede desculpa!", "p": 1 }, { "t": "Tá achando que é quem, caralho?", "p": 1 }
+  ],
+  "quase": [
+    "Aprendeu a dirigir por correspondência?", "Eu vi a minha vida inteira! E ela é muito chata!", "Isso é calçada, não é garagem!", "Quase! Quer tentar de novo, campeão?", "O pedal do meio, gênio! O do meio!", "Sobrevivi a dois divórcios, não vou morrer por sua causa!", "Essa carteira veio em caixa de cereal?", "Meu advogado mora no prédio, sabia?",
+    { "t": "Olha a rua, porra!", "p": 1 }, { "t": "Caralho! Quase me mata!", "p": 1 }, { "t": "Vai se foder com essa pressa toda!", "p": 1 }, { "t": "Puta merda, freia essa lata!", "p": 1 }, { "t": "Enfia essa pressa no porta-malas, desgraça!", "p": 1 }
+  ],
+  "buzina": [
+    "Buzina mais, que eu ando mais devagar.", "Ouvi da primeira vez! E da segunda!", "Isso aí não abre o sinal, sabia?", "Que linda melodia. Tem em disco?", "Buzina pro prefeito!", "Tem gente tentando dormir às duas da tarde!", "Se buzina resolvesse, esta cidade era o paraíso.",
+    { "t": "Come essa buzina, porra!", "p": 1 }, { "t": "Para com essa porra de buzina!", "p": 1 }, { "t": "Já ouvi, caralho! Já ouvi!", "p": 1 }
+  ],
+  "encara": [
+    "E aí? Vai fazer o quê?", "Fala na minha cara. Tô aqui.", "Eu cresci nesta esquina, parceiro.", "Você não quer essa segunda-feira na sua vida.", "Pede desculpa que eu finjo que não vi.", "Tô de folga e sem nada pra fazer. Pensa bem.",
+    { "t": "Repete essa merda, vai!", "p": 1 }, { "t": "Hoje eu acordei puto e você apareceu.", "p": 1 }, { "t": "Sai andando antes que eu perca a porra da paciência.", "p": 1 }
+  ],
+  "xinga": [
+    "Inacreditável. Inacreditável!", "Depois perguntam por que eu quero ir embora desta cidade!", "É por isso que eu não saio de casa!", "Todo dia! Todo santo dia!", "Volta pra autoescola!", "Tem um curso de boas maneiras sentindo a sua falta!",
+    { "t": "Vai se foder!", "p": 1 }, { "t": "Babaca!", "p": 1 }, { "t": "Some daqui, seu merda!", "p": 1 }, { "t": "Vai pra puta que pariu!", "p": 1 }
+  ],
+  "liga": [
+    "Alô, polícia? Tem gente fazendo estrago aqui embaixo.", "Emergência? Isso, aqui na esquina. Rápido!", "Eu estou vendo tudo. Anota aí a descrição.", "Oi, preciso de uma viatura. Não, não é engano.", "Moça, manda alguém. E não me põe em espera!"
+  ],
+  "filma": [
+    "Isso vai direto pra internet.", "Continua, continua, tá ótimo o enquadramento.", "Gente, vocês não vão acreditar no que eu tô vendo.", "Vira o rosto pra cá! Isso, perfeito.", { "t": "Olha a merda que esse cara fez!", "p": 1 }
+  ],
+  "foge": [
+    "Sai da frente! Sai!", "Eu não vi nada! Eu não vi nada!", "Não sou pago pra isso!", "Corre, corre, corre!", "Socorro!", { "t": "Fodeu! Corre!", "p": 1 }
+  ],
+  "levantou": [
+    "Eu tô bem... Cadê meu sapato?", "Eu vou querer a sua placa. E o seu fígado.", "Alguém anotou o que me acertou?", "Meu seguro não cobre você!", { "t": "Você me atropelou, seu desgraçado!", "p": 1 }, { "t": "Ai, caralho, minhas costas...", "p": 1 }
+  ],
+  "fechada": [
+    "Seta! Conhece? Vem de fábrica!", "Me fechou! O sujeito me fechou!", "A rua é de todo mundo, mas a faixa era minha!", "Quer dirigir o meu também?", "Anda ou estaciona, decide!", "Eu tenho quarenta anos de volante e nunca vi isso!", "Sai do meio! Tem gente trabalhando!",
+    { "t": "Anda, porra! O sinal abriu ontem!", "p": 1 }, { "t": "Tira essa merda do caminho!", "p": 1 }, { "t": "Comprou a rua, caralho?", "p": 1 }, { "t": "Aprende a dirigir, seu animal do cacete!", "p": 1 }
+  ],
+  "batida": [
+    "Meu carro! Faltavam só trinta e duas prestações!", "Ah, não. Ah, não, não, não.", "Você tem seguro? Diz que tem seguro!", "Acabei de lavar! Acabei de lavar!", "Parabéns. Agora somos dois a pé.", "Encosta aí! A gente vai conversar!",
+    { "t": "Puta que pariu, olha o que você fez!", "p": 1 }, { "t": "Tá de sacanagem comigo, porra?!", "p": 1 }, { "t": "Meu carro, seu cretino do caralho!", "p": 1 }
+  ],
+  "taxi": [
+    "Vinte anos de praça e é você que me acerta?", "O taxímetro tá correndo, meu amigo!", "Isso vai pra sua conta, viu?", "Eu levo gente viva, sabia? Prefiro assim!", { "t": "Sai da frente, porra, tô com passageiro!", "p": 1 }, { "t": "Puta merda, lá se foi a minha gorjeta!", "p": 1 }
+  ],
+  "vendedor": [
+    "Cachorro-quente! Fresquinho desde terça!", "Olha a salsicha, olha o pão, olha o arrependimento!", "Mostarda é grátis. Conselho custa um dólar.", "O melhor da quadra! Também é o único da quadra!", "Vai querer? Ficar olhando não enche barriga."
+  ],
+  "conversa": [
+    "Aí eu falei: esse apartamento não tem janela. E ele: mas tem personalidade.", "Quarenta minutos de fila por um pão. E eu ia de novo.", "Meu chefe chama de família. Família não manda e-mail domingo.", "O metrô parou no túnel e virou terapia em grupo.", "Diz que vai chover. Diz isso desde sábado.", "Eu não estou atrasado. A cidade é que é longe.", "Aluguel subiu de novo. O elevador, não."
+  ],
+  "pare": [
+    "Polícia Metropolitana! Parado aí!", "Mãos à vista! Agora!", "Encosta! Desliga o motor!", "Não corre! Eu acabei de almoçar!", "Fica onde está!"
+  ],
+  "multa": [
+    "Dessa vez é só advertência. Dirige como gente.", "Documento em ordem. Some da minha frente.", "Vou fingir que o rádio chiou. Vai com calma."
+  ]
+}

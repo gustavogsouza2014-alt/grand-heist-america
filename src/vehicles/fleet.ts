@@ -72,8 +72,8 @@ export class Fleet {
   clear(): void { for (const c of [...this.rigs.keys()]) this.kill(c); this.crashes.length = 0; }
   bodyOf(c: Car): RAPIERNS.RigidBody | undefined { return this.rigs.get(c)?.body; }
   /** Antes do passo da física: leva cada corpo para onde o motorista quer. */
-  push(t: Traffic, x: number, z: number): void {
-    const live = new Set(t.list); for (const c of this.rigs.keys()) if (!live.has(c)) this.kill(c); for (const c of t.list) {
+  push(list: readonly Car[], x: number, z: number): void {
+    const live = new Set(list); for (const c of this.rigs.keys()) if (!live.has(c)) this.kill(c); for (const c of list) {
       const d = Math.hypot(c.x - x, c.z - z); let r = this.rigs.get(c); if (!r) { if (d > GAP) continue; r = this.make(c); this.rigs.set(c, r); } else if (d > GAP + 12 && c.state !== 'batido') { this.kill(c); continue; } if (c.state !== 'anda') continue;
       const b = r.body, p = b.translation(), q = b.rotation(), yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); r.vx = (c.x - p.x) * 60; r.vz = (c.z - p.z) * 60; const v = Math.hypot(r.vx, r.vz), k = v > 22 ? 22 / v : 1; r.vx *= k; r.vz *= k; b.setLinvel({ x: r.vx, y: (0.02 - p.y) * 12, z: r.vz }, true); b.setAngvel({ x: -2 * q.x * q.w * 8, y: wrap(c.yaw - yaw) * 60, z: -2 * q.z * q.w * 8 }, true); r.since++;
     }
@@ -82,7 +82,7 @@ export class Fleet {
   settle(t: Traffic, dt: number, movers: readonly Mover[]): void {
     for (const [c, r] of this.rigs) {
       const b = r.body, v = b.linvel(), p = b.translation(); if (c.state === 'anda') { const dv = Math.hypot(v.x - r.vx, v.z - r.vz); if (r.since < 3 || dv < 0.9) continue; const s = this.sizes[c.kind]!.size, near = movers.find((m) => m.player && m.w > 0 && Math.hypot(m.x - c.x, m.z - c.z) < m.front + s.front + 1.2); this.crashes.push({ car: c, dv, by: near ? 'jogador' : 'outro' }); t.strike(c); b.setGravityScale(1, true); r.still = 0; }
-      const q = b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z); c.x = p.x; c.z = p.z; c.vx = v.x; c.vz = v.z; c.yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); if (c.state !== 'batido') continue; r.still = Math.hypot(v.x, v.z) < 0.25 ? r.still + dt : 0; if (r.still > 2.2 + c.temper * 2.5 && c.t > 3) { if (up > 0.97 && c.hits < 4 && t.recover(c)) { b.setGravityScale(0, true); r.since = 0; } else { c.state = 'parado'; c.t = 0; } }
+      const q = b.rotation(), up = 1 - 2 * (q.x * q.x + q.z * q.z); c.x = p.x; c.z = p.z; c.vx = v.x; c.vz = v.z; c.yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); if (c.state !== 'batido') continue; r.still = Math.hypot(v.x, v.z) < 0.25 ? r.still + dt : 0; if (c.guest ? c.t > 0.9 : r.still > 2.2 + c.temper * 2.5 && c.t > 3) { if (up > 0.9 && (c.guest || (up > 0.97 && c.hits < 4)) && t.recover(c)) { b.setGravityScale(0, true); r.since = 0; } else { c.state = 'parado'; c.t = 0; } }
     }
   }
 }
